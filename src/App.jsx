@@ -683,10 +683,10 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
       </div>
       <div className="install-card">
         <span>Installation</span>
-        <code>npm install siddha-ui-react</code>
+        <code>npm install github:Prasanna-dev/siddha-ui</code>
         <p>
-          Install Siddha UI alongside React 18 or newer, then import the components and shared
-          stylesheet from the package.
+          Install the GitHub package alongside React 18 or newer. After registry publication, the
+          same package can be installed as <strong>siddha-ui-react</strong>.
         </p>
         <code>{`import "siddha-ui-react/styles.css";\n${documentation.import}`}</code>
       </div>

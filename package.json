@@ -39,6 +39,7 @@
     "format": "node ./node_modules/prettier/bin/prettier.cjs --write .",
     "format:check": "node ./node_modules/prettier/bin/prettier.cjs --check .",
     "pack:check": "npm pack --dry-run",
+    "prepare": "npm run build:lib",
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {

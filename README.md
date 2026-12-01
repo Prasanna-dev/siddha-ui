@@ -18,11 +18,13 @@ npm run preview
 
 ## Installation and usage
 
-Install the library from a packed tarball or npm after publishing:
+Install the public repository now:
 
 ```bash
-npm install siddha-ui-react
+npm install github:Prasanna-dev/siddha-ui
 ```
+
+The package keeps the name `siddha-ui-react`, so GitHub and registry installations use the same imports.
 
 ```jsx
 import { Button, Card, Input } from "siddha-ui-react";
@@ -49,7 +51,10 @@ npm run pack:check
 npm pack
 ```
 
-The final `.tgz` can be installed with `npm install ./siddha-ui-react-1.0.0.tgz`. Publish with `npm publish --access public` when the npm account and package name are ready.
+The final `.tgz` can be installed with `npm install ./siddha-ui-react-1.0.0.tgz`.
+
+After authenticating with `npm login`, publish the package with `npm publish --access public`.
+The shorter `npm install siddha-ui-react` command becomes available only after that registry publication.
 
 The page's **Component catalog** opens a documentation view for every item. Each detail page includes:
 
