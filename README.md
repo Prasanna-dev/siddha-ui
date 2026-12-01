@@ -1,0 +1,95 @@
+# Siddha UI React
+
+A customizable, accessible, commerce-free React component system and interactive documentation showcase.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Installation and usage
+
+Install the library from a packed tarball or npm after publishing:
+
+```bash
+npm install siddha-ui-react
+```
+
+```jsx
+import { Button, Card, Input } from "siddha-ui-react";
+import "siddha-ui-react/styles.css";
+
+export function WorkspaceForm() {
+  return (
+    <Card>
+      <Input label="Workspace name" placeholder="Orbit redesign" />
+      <Button>Create workspace</Button>
+    </Card>
+  );
+}
+```
+
+React 18 or newer is required. The package includes ESM and CommonJS builds and keeps React as a peer dependency.
+
+## Create and inspect the npm package
+
+```bash
+npm install
+npm run build
+npm run pack:check
+npm pack
+```
+
+The final `.tgz` can be installed with `npm install ./siddha-ui-react-1.0.0.tgz`. Publish with `npm publish --access public` when the npm account and package name are ready.
+
+The page's **Component catalog** opens a documentation view for every item. Each detail page includes:
+
+1. Installation and import instructions
+2. A copyable React usage example
+3. A live interactive example
+4. Component-specific accessibility and state-management guidance
+
+The side navigation filters and scrolls to the corresponding category. Use the header search or `Ctrl/Command + K` to find a component and open its documentation directly.
+
+## Architecture
+
+- Reusable primitives are implemented in `src/components.jsx`.
+- `src/library.js` is the public component entry point.
+- Theme and layout customization is controlled with CSS custom properties in `styles.css`.
+- Demo content and records are isolated in `src/data.js`.
+- User content is rendered by React; the project does not inject HTML or include commerce, cart, checkout, or payment code.
+
+## Component surface
+
+Actions, form controls, navigation, feedback, data display, and surface patterns are represented in the interactive catalog. Exported React primitives include:
+
+- `Button`, `IconButton`, `ButtonGroup`, `Tabs`
+- `Input`, `Textarea`, `Select`, `DatePicker`, `AutoSelect`, `MultiSelect`
+- `Checkbox`, `Radio`, `Switch`, `Slider`
+- `Card`, `Grid`, `DataTable`, `Accordion`, `Divider`, `Breadcrumbs`
+- `Alert`, `Toast`, `Progress`, `Skeleton`, `Tooltip`
+- `Avatar`, `Badge`, `Dialog`
+
+## Customization
+
+Override tokens on `:root` to rebrand the entire system:
+
+```css
+:root {
+  --primary: #6445e8;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --font-body: "DM Sans", sans-serif;
+}
+```
+
+The light/dark theme is selected with `data-theme` on the document root. Motion respects the user's reduced-motion preference.

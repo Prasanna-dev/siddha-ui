@@ -1,0 +1,52 @@
+{
+  "name": "siddha-ui-react",
+  "version": "1.0.0",
+  "description": "Accessible, customizable React components for Siddha UI.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.js",
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "require": "./lib/index.cjs"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "files": [
+    "lib",
+    "styles.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Prasanna-dev/siddha-ui.git"
+  },
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "design-system",
+    "accessibility"
+  ],
+  "scripts": {
+    "dev": "node ./node_modules/vite/bin/vite.js",
+    "build": "npm run build:lib && npm run build:site",
+    "build:lib": "node ./node_modules/vite/bin/vite.js build --config vite.lib.config.js",
+    "build:site": "node ./node_modules/vite/bin/vite.js build",
+    "preview": "node ./node_modules/vite/bin/vite.js preview",
+    "pack:check": "npm pack --dry-run",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.4",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "vite": "^7.1.7"
+  }
+}
