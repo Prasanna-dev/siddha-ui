@@ -3,6 +3,7 @@ dist/
 lib/
 .vite/
 *.log
+*.tgz
 .env
 .env.*
 !.env.example
