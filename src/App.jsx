@@ -160,6 +160,7 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
     disabled: false,
     error: false,
     progress: 68,
+    animate: true,
   });
   const updatePreviewProp = (key, value) => setPreviewProps((current) => ({ ...current, [key]: value }));
   if (!component) return null;
@@ -176,12 +177,12 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
     }
   };
   return <section className="component-docs" id="component-documentation">
-    <div className="docs-topbar"><Breadcrumbs items={["Components", group, component]} /><Button variant="ghost" size="sm" onClick={onClose}>← Back to catalog</Button></div>
+    <div className="docs-topbar"><Breadcrumbs items={["Components", group, component]} /><Button variant="secondary" size="sm" onClick={onClose}>← Back to catalog</Button></div>
     <div className="docs-heading"><div><span className="section-kicker">{documentation.status}</span><h2>{component}</h2><p>{documentation.description}</p></div><Badge tone={documentation.status === "Component" ? "success" : "violet"}>{documentation.status}</Badge></div>
     <div className="install-card"><span>Installation</span><code>npm install react react-dom</code><p>Siddha UI uses local source components, so no additional UI package is required. Import from <strong>src/library.js</strong> and load the shared stylesheet.</p><code>{`import "./styles.css";\n${documentation.import}`}</code></div>
     <div className="docs-grid">
       <div className="code-panel">
-        <div className="code-panel__bar"><span><i /><i /><i /></span><small>Example.jsx</small><Button variant="ghost" size="sm" onClick={copyCode}>{copied ? "Copied" : "Copy code"}</Button></div>
+        <div className="code-panel__bar"><span><i /><i /><i /></span><small>Example.jsx</small><Button variant="secondary" size="sm" onClick={copyCode}>{copied ? "Copied" : "Copy code"}</Button></div>
         <pre><code>{fullCode}</code></pre>
       </div>
       <div className="docs-example">
@@ -197,41 +198,61 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
 }
 
 function PreviewProps({ component, value, onChange }) {
-  const action = ["Button", "IconButton", "ButtonGroup", "Menu", "Dropdown", "Link", "FAB", "Toggle"].includes(component);
-  const form = ["Input", "Textarea", "Select", "Autocomplete", "Checkbox", "Radio", "Switch", "Slider", "Rating", "File upload", "Date picker", "Time picker"].includes(component);
-  const feedback = ["Alert", "Toast", "Progress", "Skeleton", "Spinner", "Badge", "Tooltip", "Empty state"].includes(component);
+  const supportsDisabled = ["Button", "IconButton", "ButtonGroup", "Input", "Textarea", "Select", "Autocomplete", "Checkbox", "Radio", "Switch", "Slider", "Rating", "File upload", "Date picker", "Time picker"].includes(component);
+  const supportsLabel = ["Input", "Textarea", "Select", "Autocomplete", "Checkbox", "Radio", "Switch", "Slider", "Date picker", "Time picker"].includes(component);
+  const supportsError = ["Input", "Textarea", "Select", "Autocomplete", "Date picker", "Time picker"].includes(component);
+  const supportsTone = ["Alert", "Toast", "Progress", "Badge"].includes(component);
+  const supportsSize = ["Button", "IconButton", "Avatar"].includes(component);
+  const hasControls = component === "Button" || component === "IconButton" || component === "ButtonGroup" || supportsDisabled || supportsLabel || supportsError || supportsTone || supportsSize || component === "Skeleton";
+  if (!hasControls) return <div className="preview-props preview-props--static"><strong>Interactive example</strong><small>This pattern uses its own controls in the preview below.</small></div>;
   return <div className="preview-props">
     <div className="preview-props__heading"><strong>Preview props</strong><small>Changes update the example live</small></div>
     <div className="preview-props__grid">
-      {action && <Select label="Variant" value={value.variant} onChange={(event) => onChange("variant", event.target.value)}><option value="primary">Primary</option><option value="secondary">Secondary</option><option value="ghost">Ghost</option></Select>}
-      {(action || ["Avatar"].includes(component)) && <Select label="Size" value={value.size} onChange={(event) => onChange("size", event.target.value)}><option value="sm">Small</option><option value="md">Medium</option><option value="lg">Large</option></Select>}
-      {form && <Input label="Label text" value={value.label} onChange={(event) => onChange("label", event.target.value)} />}
-      {(feedback || ["Card", "Chip", "Avatar", "Dialog", "Popover", "Modal", "Stat"].includes(component)) && <Select label="Tone" value={value.tone} onChange={(event) => onChange("tone", event.target.value)}><option value="success">Success</option><option value="warning">Warning</option><option value="violet">Violet</option><option value="neutral">Neutral</option></Select>}
-      {feedback && <Slider label="Progress value" min="0" max="100" value={value.progress} onChange={(event) => onChange("progress", event.target.value)} />}
-      {action || form ? <Switch label="Disabled" checked={value.disabled} onChange={(event) => onChange("disabled", event.target.checked)} /> : null}
-      {form && <Switch label="Show error" checked={value.error} onChange={(event) => onChange("error", event.target.checked)} />}
+      {component === "Button" && <Select label="Variant" value={value.variant} onChange={(event) => onChange("variant", event.target.value)}><option value="primary">Primary</option><option value="secondary">Secondary</option></Select>}
+      {supportsSize && <Select label="Size" value={value.size} onChange={(event) => onChange("size", event.target.value)}><option value="sm">Small</option><option value="md">Medium</option><option value="lg">Large</option></Select>}
+      {supportsLabel && <Input label="Label text" value={value.label} onChange={(event) => onChange("label", event.target.value)} />}
+      {supportsTone && <Select label="Tone" value={value.tone} onChange={(event) => onChange("tone", event.target.value)}><option value="success">Success</option><option value="error">Error</option><option value="warning">Warning</option></Select>}
+      {component === "Progress" && <Slider label="Progress value" min="0" max="100" value={value.progress} onChange={(event) => onChange("progress", event.target.value)} />}
+      {supportsDisabled && <Switch label="Disabled" checked={value.disabled} onChange={(event) => onChange("disabled", event.target.checked)} />}
+      {supportsError && <Switch label="Show error" checked={value.error} onChange={(event) => onChange("error", event.target.checked)} />}
+      {component === "Skeleton" && <Switch label="Animate" checked={value.animate} onChange={(event) => onChange("animate", event.target.checked)} />}
     </div>
   </div>;
 }
 
 function ComponentPreview({ name, value, onChange, previewProps }) {
-  const { variant, size, tone, label, disabled, error, progress } = previewProps;
-  if (["Button", "IconButton", "ButtonGroup", "Menu", "Dropdown", "Link", "FAB", "Toggle"].includes(name)) {
-    return <div className="preview-stack preview-actions"><Button variant={variant} size={size} disabled={disabled} onClick={() => onChange("Action complete")}>{disabled ? "Disabled action" : "Interactive action"}</Button><Button variant="secondary" size={size}>Secondary</Button><ButtonGroup label="View" value={value || "left"} onChange={onChange} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }]} /></div>;
+  const { variant, size, tone, label, disabled, error, progress, animate } = previewProps;
+  if (name === "Button") {
+    return <div className="preview-stack preview-actions"><Button variant={variant} size={size} disabled={disabled} onClick={() => onChange("Action complete")}>{disabled ? "Disabled action" : `${variant} ${size} action`}</Button><small className="preview-caption">{value || "Choose values above to test the button."}</small></div>;
   }
+  if (name === "IconButton") return <div className="preview-stack preview-actions"><IconButton label="Favorite component" size={size} disabled={disabled} onClick={() => onChange("Icon action complete")}>♡</IconButton><small className="preview-caption">{value || "Icon action preview"}</small></div>;
+  if (name === "ButtonGroup") return <ButtonGroup label="View mode" value={value || "list"} onChange={onChange} disabled={disabled} options={[{ value: "list", label: "List" }, { value: "grid", label: "Grid" }, { value: "detail", label: "Detail" }]} />;
+  if (["Menu", "Dropdown", "Link", "FAB", "Toggle"].includes(name)) return <div className="preview-stack preview-actions"><Button size="md">Open {name.toLowerCase()}</Button><small className="preview-caption">Use the pattern controls below for interaction.</small></div>;
   if (["Input", "Textarea", "Select", "Autocomplete", "Checkbox", "Radio", "Switch", "Slider", "Rating", "File upload", "Date picker", "Time picker"].includes(name)) {
-    return <div className="preview-stack"><Input label={label} value={typeof value === "string" ? value : ""} disabled={disabled} error={error ? "Please enter a valid value." : ""} onChange={(event) => onChange(event.target.value)} placeholder="Orbit redesign" helper="This name can be changed later." /><Select label="Role" defaultValue="Engineer" disabled={disabled}><option>Engineer</option><option>Designer</option><option>Researcher</option></Select><div className="preview-choices"><Checkbox label="Notify team" defaultChecked disabled={disabled} /><Switch label="Public preview" defaultChecked disabled={disabled} /></div><Slider label="Density" min="0" max="100" disabled={disabled} value={Number(value) || 62} onChange={(event) => onChange(event.target.value)} /></div>;
+    if (name === "Textarea") return <Textarea label={label} rows="4" disabled={disabled} error={error ? "Please enter a valid description." : ""} helper="A helpful multiline example." value={value} onChange={(event) => onChange(event.target.value)} />;
+    if (name === "Select") return <Select label={label} value={value || "Engineer"} disabled={disabled} error={error ? "Choose a supported role." : ""} onChange={(event) => onChange(event.target.value)}><option>Engineer</option><option>Designer</option><option>Researcher</option></Select>;
+    if (name === "Checkbox") return <Checkbox label={label} checked={value === "checked"} disabled={disabled} onChange={(event) => onChange(event.target.checked ? "checked" : "")} />;
+    if (name === "Radio") return <div className="preview-choices"><Radio name="preview-choice" label={label} checked={value === "one"} disabled={disabled} onChange={() => onChange("one")} /><Radio name="preview-choice" label="Alternative" checked={value === "two"} disabled={disabled} onChange={() => onChange("two")} /></div>;
+    if (name === "Switch") return <Switch label={label} checked={value === "on"} disabled={disabled} onChange={(event) => onChange(event.target.checked ? "on" : "off")} />;
+    if (name === "Slider") return <Slider label={label} min="0" max="100" disabled={disabled} value={Number(value) || 42} onChange={(event) => onChange(event.target.value)} />;
+    return <div className="preview-stack"><Input type={name === "Date picker" ? "date" : name === "Time picker" ? "time" : "text"} label={label} value={value} disabled={disabled} error={error ? "Please enter a valid value." : ""} onChange={(event) => onChange(event.target.value)} placeholder="Enter a value" helper="This control responds to the props above." /></div>;
   }
-  if (["Alert", "Toast", "Progress", "Skeleton", "Spinner", "Badge", "Tooltip", "Empty state"].includes(name)) {
-    return <div className="preview-stack"><Alert tone={tone} title={`${tone[0].toUpperCase()}${tone.slice(1)} state`}>Your component update is available to the team.</Alert><Progress label="Deployment" value={progress} success={tone === "success"} /><div className="preview-inline"><Badge tone={tone}>{tone}</Badge><Tooltip content="More information about this status">?</Tooltip></div><div className="loading-profile"><Skeleton className="skeleton-avatar" /><div><Skeleton className="skeleton-line skeleton-line--wide" /><Skeleton className="skeleton-line" /></div></div></div>;
+  if (name === "Alert") return <Alert tone={tone} title={`${tone[0].toUpperCase()}${tone.slice(1)} state`}>Your component update is available to the team.</Alert>;
+  if (name === "Toast") return <div className={`inline-toast inline-toast--${tone}`}><span>{tone === "success" ? "✓" : "!"}</span>{tone} message preview</div>;
+  if (name === "Progress") return <Progress label="Deployment progress" value={progress} tone={tone} />;
+  if (name === "Badge") return <Badge tone={tone}>{tone}</Badge>;
+  if (name === "Skeleton") return <div className="preview-stack"><div className="loading-profile"><Skeleton animate={animate} className="skeleton-avatar" /><div><Skeleton animate={animate} className="skeleton-line skeleton-line--wide" /><Skeleton animate={animate} className="skeleton-line" /></div></div><Skeleton animate={animate} className="skeleton-chart" /></div>;
+  if (["Spinner", "Tooltip", "Empty state"].includes(name)) {
+    return <div className="preview-stack"><Alert tone="info" title={name}>This pattern is shown with the shared Siddha primitives.</Alert><div className="preview-inline"><Badge>Preview</Badge><Tooltip content={`${name} guidance`}>?</Tooltip></div></div>;
   }
   if (["Tabs", "Breadcrumb", "Pagination", "Stepper", "Drawer", "Navbar", "Sidebar", "Bottom navigation"].includes(name)) {
     return <div className="preview-stack preview-wide"><Breadcrumbs items={["Workspace", "Library", name]} /><Tabs label="Navigation example" value={value || "one"} onChange={onChange} items={[{ value: "one", label: "Overview" }, { value: "two", label: "Members" }, { value: "three", label: "Settings" }]} /><ButtonGroup label="Pages" value={value || 1} onChange={onChange} options={[1, 2, 3].map((number) => ({ value: number, label: String(number) }))} /></div>;
   }
   if (["Table", "List", "Card", "Avatar", "Chip", "Accordion", "Divider", "Timeline", "Stat"].includes(name)) {
-    return <Card className="preview-data-card"><div className="preview-profile"><Avatar name="Mina Kim" size={size} /><div><strong>Mina Kim</strong><small>Frontend engineer</small></div><Badge tone={tone}>Active</Badge></div><Divider label="Recent activity" /><Accordion items={[{ title: "Component architecture", body: "Reusable primitives, predictable props, and token-driven styling." }, { title: "Accessibility review", body: "Keyboard, focus, labels, and reduced-motion behavior verified." }]} /></Card>;
+    if (name === "Avatar") return <Avatar name="Mina Kim" size={size} />;
+    return <Card className="preview-data-card"><div className="preview-profile"><Avatar name="Mina Kim" /><div><strong>Mina Kim</strong><small>Frontend engineer</small></div><Badge tone="success">Active</Badge></div><Divider label="Recent activity" /><Accordion items={[{ title: "Component architecture", body: "Reusable primitives, predictable props, and token-driven styling." }, { title: "Accessibility review", body: "Keyboard, focus, labels, and reduced-motion behavior verified." }]} /></Card>;
   }
-  return <div className="surface-preview"><Card><Badge tone={tone}>{name}</Badge><h3>Focused surface</h3><p>Compose content, actions, and feedback with the shared token system.</p><Button size="sm" variant={variant} disabled={disabled}>Open preview</Button></Card></div>;
+  return <div className="surface-preview"><Card><Badge tone="violet">{name}</Badge><h3>Focused surface</h3><p>Compose content, actions, and feedback with the shared token system.</p><Button size="sm">Open preview</Button></Card></div>;
 }
 
 function Catalog({ active, onSelect, onOpenDocs }) {

@@ -3,11 +3,12 @@ import { useId, useState } from "react";
 const cx = (...classes) => classes.filter(Boolean).join(" ");
 
 export function Button({ children, variant = "primary", size = "md", className = "", type = "button", ...props }) {
-  return <button className={cx("ui-button", `ui-button--${variant}`, `ui-button--${size}`, className)} type={type} {...props}>{children}</button>;
+  const safeVariant = ["primary", "secondary"].includes(variant) ? variant : "primary";
+  return <button className={cx("ui-button", `ui-button--${safeVariant}`, `ui-button--${size}`, className)} type={type} {...props}>{children}</button>;
 }
 
-export function IconButton({ label, children, className = "", ...props }) {
-  return <button className={cx("ui-icon-button", className)} type="button" aria-label={label} {...props}>{children}</button>;
+export function IconButton({ label, children, size = "md", className = "", ...props }) {
+  return <button className={cx("ui-icon-button", `ui-icon-button--${size}`, className)} type="button" aria-label={label} {...props}>{children}</button>;
 }
 
 export function Input({ label, helper, error, className = "", id, ...props }) {
@@ -20,22 +21,23 @@ export function Input({ label, helper, error, className = "", id, ...props }) {
   </label>;
 }
 
-export function Textarea({ label, helper, className = "", id, ...props }) {
+export function Textarea({ label, helper, error, className = "", id, ...props }) {
   const generatedId = useId();
   const inputId = id || generatedId;
-  return <label className={cx("ui-field", className)} htmlFor={inputId}>
+  return <label className={cx("ui-field", error && "is-error", className)} htmlFor={inputId}>
     {label && <span className="ui-field__label">{label}</span>}
-    <textarea id={inputId} aria-describedby={helper ? `${inputId}-message` : undefined} {...props} />
-    {helper && <small id={`${inputId}-message`} className="ui-field__message">{helper}</small>}
+    <textarea id={inputId} aria-invalid={Boolean(error)} aria-describedby={helper || error ? `${inputId}-message` : undefined} {...props} />
+    {(helper || error) && <small id={`${inputId}-message`} className="ui-field__message">{error || helper}</small>}
   </label>;
 }
 
-export function Select({ label, children, className = "", id, ...props }) {
+export function Select({ label, children, helper, error, className = "", id, ...props }) {
   const generatedId = useId();
   const inputId = id || generatedId;
-  return <label className={cx("ui-field", className)} htmlFor={inputId}>
+  return <label className={cx("ui-field", error && "is-error", className)} htmlFor={inputId}>
     {label && <span className="ui-field__label">{label}</span>}
-    <select id={inputId} {...props}>{children}</select>
+    <select id={inputId} aria-invalid={Boolean(error)} aria-describedby={helper || error ? `${inputId}-message` : undefined} {...props}>{children}</select>
+    {(helper || error) && <small id={`${inputId}-message`} className="ui-field__message">{error || helper}</small>}
   </label>;
 }
 
@@ -71,8 +73,8 @@ export function MultiSelect({ label = "Select items", options, value, onChange }
   </div>;
 }
 
-export function ButtonGroup({ options, value, onChange, label }) {
-  return <div className="ui-button-group" role="group" aria-label={label}>{options.map((option) => <button className={value === option.value ? "is-active" : ""} key={option.value} type="button" onClick={() => onChange(option.value)} aria-pressed={value === option.value}>{option.label}</button>)}</div>;
+export function ButtonGroup({ options, value, onChange, label, disabled = false }) {
+  return <div className={cx("ui-button-group", disabled && "is-disabled")} role="group" aria-label={label}>{options.map((option) => <button className={value === option.value ? "is-active" : ""} key={option.value} type="button" onClick={() => onChange(option.value)} aria-pressed={value === option.value} disabled={disabled}>{option.label}</button>)}</div>;
 }
 
 export function Badge({ children, tone = "neutral", className = "" }) {
@@ -88,8 +90,9 @@ export function Tooltip({ content, children = "?" }) {
   return <button className="ui-tooltip" type="button" data-tooltip={content} aria-label={content}>{children}</button>;
 }
 
-export function Progress({ label, value, success = false }) {
-  return <div className="ui-progress"><div><span>{label}</span><strong>{value}%</strong></div><progress className={success ? "is-success" : ""} value={value} max="100">{value}%</progress></div>;
+export function Progress({ label, value, tone = "primary", success = false }) {
+  const safeTone = ["primary", "success", "warning", "error"].includes(tone) ? tone : "primary";
+  return <div className="ui-progress"><div><span>{label}</span><strong>{value}%</strong></div><progress className={`is-${success ? "success" : safeTone}`} value={value} max="100">{value}%</progress></div>;
 }
 
 export function Slider({ label, value, ...props }) {
@@ -97,8 +100,8 @@ export function Slider({ label, value, ...props }) {
   return <label className="ui-field ui-slider" htmlFor={id}><span className="ui-field__label">{label}<output>{value}</output></span><input id={id} type="range" value={value} {...props} /></label>;
 }
 
-export function Skeleton({ className = "" }) {
-  return <div className={cx("ui-skeleton", className)} aria-hidden="true" />;
+export function Skeleton({ className = "", animate = true }) {
+  return <div className={cx("ui-skeleton", !animate && "is-static", className)} aria-hidden="true" />;
 }
 
 export function Card({ children, className = "" }) {
@@ -113,8 +116,9 @@ export function Alert({ tone = "info", title, children, onClose }) {
   return <div className={`ui-alert ui-alert--${tone}`} role={tone === "error" ? "alert" : "status"}><span className="ui-alert__icon" aria-hidden="true">{tone === "success" ? "✓" : tone === "error" ? "!" : "i"}</span><div>{title && <strong>{title}</strong>}<p>{children}</p></div>{onClose && <button type="button" aria-label="Dismiss alert" onClick={onClose}>×</button>}</div>;
 }
 
-export function Toast({ message }) {
-  return <div className={`toast ${message ? "is-visible" : ""}`} role="status" aria-live="polite"><span aria-hidden="true">✓</span>{message}</div>;
+export function Toast({ message, tone = "success" }) {
+  const icon = tone === "error" ? "!" : tone === "warning" ? "!" : "✓";
+  return <div className={`toast toast--${tone} ${message ? "is-visible" : ""}`} role={tone === "error" ? "alert" : "status"} aria-live="polite"><span aria-hidden="true">{icon}</span>{message}</div>;
 }
 
 export function Grid({ items, renderItem, className = "" }) {
