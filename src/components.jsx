@@ -558,6 +558,53 @@ export function Tabs({ items, value, onChange, label = "Tabs" }) {
   );
 }
 
+export function Pagination({ count, page, onPageChange, className = "" }) {
+  const totalPages = Math.max(1, Number(count) || 1);
+  const currentPage = Math.min(totalPages, Math.max(1, Number(page) || 1));
+  const goTo = (nextPage) => {
+    const safePage = Math.min(totalPages, Math.max(1, nextPage));
+    if (safePage !== currentPage) onPageChange(safePage);
+  };
+  return (
+    <nav className={cx("ui-pagination", className)} aria-label="Pagination">
+      <button
+        type="button"
+        className="ui-pagination__previous"
+        disabled={currentPage === 1}
+        onClick={() => goTo(currentPage - 1)}
+        aria-label="Go to previous page"
+      >
+        <span aria-hidden="true">←</span>
+        Previous
+      </button>
+      <div className="ui-pagination__pages">
+        {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
+          <button
+            type="button"
+            key={number}
+            className={number === currentPage ? "is-active" : ""}
+            aria-current={number === currentPage ? "page" : undefined}
+            aria-label={`Go to page ${number}`}
+            onClick={() => goTo(number)}
+          >
+            {number}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="ui-pagination__next"
+        disabled={currentPage === totalPages}
+        onClick={() => goTo(currentPage + 1)}
+        aria-label="Go to next page"
+      >
+        Next
+        <span aria-hidden="true">→</span>
+      </button>
+    </nav>
+  );
+}
+
 export function Breadcrumbs({ items }) {
   return (
     <nav className="ui-breadcrumbs" aria-label="Breadcrumb">

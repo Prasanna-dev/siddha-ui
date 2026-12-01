@@ -1538,6 +1538,52 @@ h2 em {
 .ui-button-group button:disabled {
   cursor: not-allowed;
 }
+.ui-pagination {
+  display: flex;
+  width: min(100%, 520px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-pagination > button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+}
+.ui-pagination > button:disabled {
+  color: var(--muted);
+  background: var(--surface-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.ui-pagination__pages {
+  display: flex;
+  gap: 5px;
+}
+.ui-pagination__pages button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 9px;
+}
+.ui-pagination__pages button.is-active {
+  border-color: var(--primary);
+  color: #fff;
+  background: var(--primary);
+}
 
 .catalog-section {
   padding-top: 30px;
@@ -1860,6 +1906,39 @@ h2 em {
 }
 .preview-props .ui-slider {
   grid-column: 1 / -1;
+}
+.live-props {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-muted) 62%, var(--surface));
+}
+.live-props > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 19px 0;
+}
+.live-props strong {
+  font-size: 9px;
+}
+.live-props small {
+  color: var(--muted);
+  font-size: 8px;
+}
+.live-props pre {
+  margin: 8px 12px 13px;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  font:
+    9px/1.6 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre;
 }
 .docs-example__canvas {
   display: grid;
@@ -3219,6 +3298,23 @@ h2 em {
   .preview-navbar button {
     flex: none;
   }
+  .ui-pagination {
+    flex-wrap: wrap;
+  }
+  .ui-pagination__previous {
+    order: 1;
+  }
+  .ui-pagination__next {
+    order: 2;
+    margin-left: auto;
+  }
+  .ui-pagination__pages {
+    width: 100%;
+    order: 3;
+    overflow-x: auto;
+    justify-content: center;
+    padding-top: 2px;
+  }
   .principles-section {
     padding: 75px 20px;
   }
@@ -3271,6 +3367,11 @@ h2 em {
     grid-template-columns: 1fr;
   }
   .preview-props__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .live-props > div {
     align-items: flex-start;
     flex-direction: column;
     gap: 3px;

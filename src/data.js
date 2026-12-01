@@ -225,6 +225,20 @@ const documentedComponents = {
       "Persist each view state independently when appropriate.",
     ],
   },
+  Pagination: {
+    description: "Moves through long result sets with numbered pages, previous, and next controls.",
+    import: 'import { Pagination } from "siddha-ui-react";',
+    code: `<Pagination
+  count={pageCount}
+  page={page}
+  onPageChange={setPage}
+/>`,
+    instructions: [
+      "Keep the current page synchronized with the displayed records.",
+      "Disable Previous on the first page and Next on the final page.",
+      "Announce page changes and retain a stable result range after filtering.",
+    ],
+  },
   Alert: {
     description: "Communicates an important inline status or action result.",
     import: 'import { Alert } from "siddha-ui-react";',

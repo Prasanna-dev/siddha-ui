@@ -18,6 +18,7 @@ import {
   Input,
   MultiSelect,
   Modal,
+  Pagination,
   Popover,
   Progress,
   Radio,
@@ -632,6 +633,7 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
     tone: "success",
     label: "Workspace name",
     content: "Your workspace has been updated successfully.",
+    pages: 5,
     position:
       component === "Popover"
         ? "bottom-start"
@@ -649,6 +651,7 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
     setPreviewProps((current) => ({ ...current, [key]: value }));
   if (!component) return null;
   const documentation = getComponentDocumentation(component, group);
+  const livePropsCode = getLivePropsCode(component, previewProps, sample);
   const fullCode = `${documentation.import}\n\nexport function ${component.replaceAll(" ", "")}Example() {\n  return (\n    ${documentation.code}\n  );\n}`;
   const copyCode = async () => {
     try {
@@ -707,6 +710,15 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
         <div className="docs-example">
           <span className="docs-example__label">Live example</span>
           <PreviewProps component={component} value={previewProps} onChange={updatePreviewProp} />
+          <div className="live-props">
+            <div>
+              <strong>Props for this result</strong>
+              <small>Pass these values to reproduce the preview</small>
+            </div>
+            <pre>
+              <code>{livePropsCode}</code>
+            </pre>
+          </div>
           <div className="docs-example__canvas">
             <ComponentPreview
               name={component}
@@ -727,6 +739,90 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
       </div>
     </section>
   );
+}
+
+function getLivePropsCode(component, props, sample) {
+  const aliases = {
+    Autocomplete: "AutoSelect",
+    "Date picker": "DatePicker",
+    Breadcrumb: "Breadcrumbs",
+    Table: "DataTable",
+    Chip: "Badge",
+  };
+  const componentName = aliases[component] || component.replaceAll(" ", "");
+  const lines = [];
+  const addString = (key, value) => lines.push(`${key}=${JSON.stringify(value)}`);
+  const addExpression = (key, value) => lines.push(`${key}={${value}}`);
+
+  if (component === "Button") {
+    addString("variant", props.variant);
+    addString("size", props.size);
+  }
+  if (component === "IconButton") addString("size", props.size);
+  if (["Button", "IconButton", "ButtonGroup"].includes(component)) {
+    addExpression("disabled", props.disabled);
+  }
+  if (
+    [
+      "Input",
+      "Textarea",
+      "Select",
+      "Autocomplete",
+      "Checkbox",
+      "Radio",
+      "Switch",
+      "Slider",
+      "Date picker",
+      "Time picker",
+    ].includes(component)
+  ) {
+    addString("label", props.label);
+    addExpression("disabled", props.disabled);
+  }
+  if (["Input", "Textarea", "Select", "Autocomplete"].includes(component)) {
+    addExpression("error", props.error ? '"Please enter a valid value."' : "undefined");
+  }
+  if (["Input", "Textarea", "Select", "Slider", "Date picker", "Time picker"].includes(component)) {
+    addString("value", String(sample));
+  }
+  if (component === "Checkbox") addExpression("checked", sample === "checked");
+  if (component === "Radio") addExpression("checked", sample === "one");
+  if (component === "Switch") addExpression("checked", sample === "on");
+  if (component === "ButtonGroup") addString("value", sample || "list");
+  if (["Alert", "Toast", "Progress", "Badge", "Popover"].includes(component)) {
+    addString("tone", props.tone);
+  }
+  if (component === "Progress") addExpression("value", Number(props.progress));
+  if (component === "Skeleton") addExpression("animate", props.animate);
+  if (["Avatar", "Modal", "Drawer"].includes(component)) addString("size", props.size);
+  if (["Toast", "Popover", "Modal", "Drawer"].includes(component)) {
+    addString("position", props.position);
+  }
+  if (component === "Toast") {
+    addString("message", props.content);
+    addExpression("duration", 3000);
+  }
+  if (component === "Pagination") {
+    const count = Math.max(2, Math.min(9, Number(props.pages) || 5));
+    addExpression("count", count);
+    addExpression("page", Math.min(Math.max(1, Number(sample) || 1), count));
+    lines.push("onPageChange={setPage}");
+  }
+  if (["Alert", "Modal", "Dialog", "Drawer"].includes(component)) {
+    addString("title", props.label);
+  }
+  if (component === "Popover") addString("trigger", props.label || "Open popover");
+  if (component === "Tooltip") addString("content", props.content);
+  if (["Alert", "Popover", "Modal", "Dialog", "Drawer"].includes(component)) {
+    addString("children", props.content);
+  }
+  if (["Modal", "Dialog", "Drawer"].includes(component)) {
+    lines.push("open={open}");
+    lines.push("onClose={() => setOpen(false)}");
+  }
+
+  const propsText = lines.map((line) => `  ${line}`).join("\n");
+  return propsText ? `<${componentName}\n${propsText}\n/>` : `<${componentName} />`;
 }
 
 function PreviewProps({ component, value, onChange }) {
@@ -800,7 +896,8 @@ function PreviewProps({ component, value, onChange }) {
     supportsSize ||
     supportsData ||
     supportsPosition ||
-    component === "Skeleton";
+    component === "Skeleton" ||
+    component === "Pagination";
   if (!hasControls)
     return (
       <div className="preview-props preview-props--static">
@@ -881,6 +978,16 @@ function PreviewProps({ component, value, onChange }) {
             max="100"
             value={value.progress}
             onChange={(event) => onChange("progress", event.target.value)}
+          />
+        )}
+        {component === "Pagination" && (
+          <Input
+            label="Page count"
+            type="number"
+            min="2"
+            max="9"
+            value={value.pages}
+            onChange={(event) => onChange("pages", event.target.value)}
           />
         )}
         {supportsDisabled && (
@@ -1325,11 +1432,10 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     return <Breadcrumbs items={["Workspace", "Components", "Navigation", label || "Tabs"]} />;
   if (name === "Pagination")
     return (
-      <ButtonGroup
-        label="Page selection"
-        value={value || 1}
-        onChange={onChange}
-        options={[1, 2, 3, 4].map((page) => ({ value: page, label: String(page) }))}
+      <Pagination
+        count={Math.max(2, Math.min(9, Number(previewProps.pages) || 5))}
+        page={Number(value) || 1}
+        onPageChange={(page) => onChange(String(page))}
       />
     );
   if (name === "Stepper")

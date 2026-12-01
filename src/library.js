@@ -19,6 +19,7 @@ export {
   Input,
   MultiSelect,
   Modal,
+  Pagination,
   Popover,
   Progress,
   Radio,

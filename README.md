@@ -72,7 +72,7 @@ The side navigation filters and scrolls to the corresponding category. Use the h
 
 Actions, form controls, navigation, feedback, data display, and surface patterns are represented in the interactive catalog. Exported React primitives include:
 
-- `Button`, `IconButton`, `ButtonGroup`, `Tabs`
+- `Button`, `IconButton`, `ButtonGroup`, `Tabs`, `Pagination`
 - `Input`, `Textarea`, `Select`, `DatePicker`, `AutoSelect`, `MultiSelect`
 - `Checkbox`, `Radio`, `Switch`, `Slider`
 - `Card`, `Grid`, `DataTable`, `Accordion`, `Divider`, `Breadcrumbs`
