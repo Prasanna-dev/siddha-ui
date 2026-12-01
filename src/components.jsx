@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const cx = (...classes) => classes.filter(Boolean).join(" ");
 
@@ -289,16 +289,232 @@ export function Alert({ tone = "info", title, children, onClose }) {
   );
 }
 
-export function Toast({ message, tone = "success" }) {
+export function Toast({
+  message,
+  tone = "success",
+  position = "bottom-right",
+  inline = false,
+  duration = 0,
+  onClose,
+}) {
   const icon = tone === "error" ? "!" : tone === "warning" ? "!" : "✓";
+  useEffect(() => {
+    if (!duration || !onClose) return undefined;
+    const timer = window.setTimeout(onClose, duration);
+    return () => window.clearTimeout(timer);
+  }, [duration, onClose, message]);
   return (
     <div
-      className={`toast toast--${tone} ${message ? "is-visible" : ""}`}
+      className={cx(
+        inline ? "inline-toast" : "toast",
+        `toast--${tone}`,
+        inline || message ? "is-visible" : "",
+        !inline && `toast--${position}`,
+      )}
       role={tone === "error" ? "alert" : "status"}
       aria-live="polite"
     >
       <span aria-hidden="true">{icon}</span>
-      {message}
+      <div>
+        <strong>
+          {tone === "success" ? "Completed" : tone === "error" ? "Needs attention" : "Notice"}
+        </strong>
+        <p>{message}</p>
+      </div>
+      {onClose && (
+        <button type="button" aria-label="Dismiss notification" onClick={onClose}>
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
+function useOverlayDismiss(open, onClose, containerRef) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousFocus = document.activeElement;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [
+        ...(containerRef.current?.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ) ?? []),
+      ].filter((element) => !element.disabled);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!containerRef.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    window.setTimeout(() => containerRef.current?.focus(), 0);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.();
+    };
+  }, [containerRef, onClose, open]);
+}
+
+export function Popover({
+  trigger = "Open popover",
+  children,
+  position = "bottom-start",
+  tone = "neutral",
+  open: controlledOpen,
+  onOpenChange,
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const rootRef = useRef(null);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div className="ui-popover" ref={rootRef}>
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {trigger}
+      </Button>
+      {open && (
+        <div
+          className={`ui-popover__panel ui-popover--${position} ui-popover--${tone}`}
+          role="dialog"
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Modal({
+  open,
+  title,
+  children,
+  onClose,
+  position = "center",
+  size = "md",
+  footer,
+}) {
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  useOverlayDismiss(open, onClose, dialogRef);
+  if (!open) return null;
+  return (
+    <div
+      className={`ui-modal-backdrop ui-modal-backdrop--${position}`}
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className={`ui-modal ui-modal--${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={dialogRef}
+      >
+        <div className="ui-modal__header">
+          <div>
+            <span className="ui-modal__eyebrow">Modal</span>
+            <h2 id={titleId}>{title}</h2>
+          </div>
+          <IconButton label="Close modal" onClick={onClose}>
+            ×
+          </IconButton>
+        </div>
+        <div className="ui-modal__body">{children}</div>
+        {footer && <div className="ui-modal__footer">{footer}</div>}
+      </section>
+    </div>
+  );
+}
+
+export function Drawer({
+  open,
+  title,
+  children,
+  onClose,
+  position = "right",
+  size = "md",
+  footer,
+}) {
+  const titleId = useId();
+  const drawerRef = useRef(null);
+  useOverlayDismiss(open, onClose, drawerRef);
+  if (!open) return null;
+  return (
+    <div
+      className="ui-drawer-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <aside
+        className={`ui-drawer ui-drawer--${position} ui-drawer--${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={drawerRef}
+      >
+        <div className="ui-drawer__header">
+          <div>
+            <span>Drawer</span>
+            <h2 id={titleId}>{title}</h2>
+          </div>
+          <IconButton label="Close drawer" onClick={onClose}>
+            ×
+          </IconButton>
+        </div>
+        <div className="ui-drawer__body">{children}</div>
+        {footer && <div className="ui-drawer__footer">{footer}</div>}
+      </aside>
     </div>
   );
 }

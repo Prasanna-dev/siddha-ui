@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Accordion,
   Alert,
+  AutoSelect,
   Avatar,
   Badge,
   Breadcrumbs,
@@ -12,9 +13,12 @@ import {
   DataTable,
   Dialog,
   Divider,
+  Drawer,
   IconButton,
   Input,
   MultiSelect,
+  Modal,
+  Popover,
   Progress,
   Radio,
   Select,
@@ -231,12 +235,12 @@ function Hero() {
               document.querySelector("#catalog")?.scrollIntoView({ behavior: "smooth" })
             }
           >
-            <SvgIcon name="grid" size={16} /> View all 52
+            <SvgIcon name="grid" size={16} /> View all 49
           </Button>
         </div>
         <div className="hero-facts">
           <span>
-            <strong>52</strong> UI patterns
+            <strong>49</strong> UI patterns
           </span>
           <i />
           <span>
@@ -627,6 +631,15 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
     size: "md",
     tone: "success",
     label: "Workspace name",
+    content: "Your workspace has been updated successfully.",
+    position:
+      component === "Popover"
+        ? "bottom-start"
+        : component === "Modal"
+          ? "center"
+          : component === "Drawer"
+            ? "right"
+            : "bottom-right",
     disabled: false,
     error: false,
     progress: 68,
@@ -745,6 +758,10 @@ function PreviewProps({ component, value, onChange }) {
     "Slider",
     "Date picker",
     "Time picker",
+    "Popover",
+    "Modal",
+    "Dialog",
+    "Drawer",
   ].includes(component);
   const supportsError = [
     "Input",
@@ -754,8 +771,24 @@ function PreviewProps({ component, value, onChange }) {
     "Date picker",
     "Time picker",
   ].includes(component);
-  const supportsTone = ["Alert", "Toast", "Progress", "Badge"].includes(component);
-  const supportsSize = ["Button", "IconButton", "Avatar"].includes(component);
+  const supportsTone = ["Alert", "Toast", "Progress", "Badge", "Popover"].includes(component);
+  const supportsSize = ["Button", "IconButton", "Avatar", "Modal", "Drawer"].includes(component);
+  const supportsData = [
+    "Alert",
+    "Toast",
+    "Popover",
+    "Modal",
+    "Dialog",
+    "Drawer",
+    "Tooltip",
+  ].includes(component);
+  const supportsPosition = ["Toast", "Popover", "Modal", "Drawer"].includes(component);
+  const positionOptions = {
+    Toast: ["top-left", "top-right", "bottom-left", "bottom-right"],
+    Popover: ["top-start", "top-end", "bottom-start", "bottom-end"],
+    Modal: ["center", "top"],
+    Drawer: ["left", "right"],
+  }[component];
   const hasControls =
     component === "Button" ||
     component === "IconButton" ||
@@ -765,6 +798,8 @@ function PreviewProps({ component, value, onChange }) {
     supportsError ||
     supportsTone ||
     supportsSize ||
+    supportsData ||
+    supportsPosition ||
     component === "Skeleton";
   if (!hasControls)
     return (
@@ -819,6 +854,26 @@ function PreviewProps({ component, value, onChange }) {
             <option value="warning">Warning</option>
           </Select>
         )}
+        {supportsData && (
+          <Input
+            label="Message data"
+            value={value.content}
+            onChange={(event) => onChange("content", event.target.value)}
+          />
+        )}
+        {supportsPosition && (
+          <Select
+            label="Position"
+            value={value.position}
+            onChange={(event) => onChange("position", event.target.value)}
+          >
+            {positionOptions.map((position) => (
+              <option key={position} value={position}>
+                {position.replace("-", " ")}
+              </option>
+            ))}
+          </Select>
+        )}
         {component === "Progress" && (
           <Slider
             label="Progress value"
@@ -855,7 +910,9 @@ function PreviewProps({ component, value, onChange }) {
 }
 
 function ComponentPreview({ name, value, onChange, previewProps }) {
-  const { variant, size, tone, label, disabled, error, progress, animate } = previewProps;
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const { variant, size, tone, label, content, position, disabled, error, progress, animate } =
+    previewProps;
   if (name === "Button") {
     return (
       <div className="preview-stack preview-actions">
@@ -901,12 +958,58 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
         ]}
       />
     );
-  if (["Menu", "Dropdown", "Link", "FAB", "Toggle"].includes(name))
+  if (name === "Menu")
     return (
-      <div className="preview-stack preview-actions">
-        <Button size="md">Open {name.toLowerCase()}</Button>
-        <small className="preview-caption">Use the pattern controls below for interaction.</small>
+      <div className="preview-menu">
+        <ButtonGroup
+          label="Menu selection"
+          value={value || "edit"}
+          onChange={onChange}
+          options={[
+            { value: "edit", label: "Edit" },
+            { value: "share", label: "Share" },
+            { value: "archive", label: "Archive" },
+          ]}
+        />
+        <small>{value ? `${value} selected` : "Select an action"}</small>
       </div>
+    );
+  if (name === "Dropdown")
+    return (
+      <Select
+        label="Choose a command"
+        value={value || "Create"}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option>Create</option>
+        <option>Duplicate</option>
+        <option>Export</option>
+      </Select>
+    );
+  if (name === "Link")
+    return (
+      <a className="preview-link" href="#catalog" onClick={(event) => event.preventDefault()}>
+        Open component reference <span>↗</span>
+      </a>
+    );
+  if (name === "FAB")
+    return (
+      <button
+        className="preview-fab"
+        type="button"
+        aria-label="Create item"
+        onClick={() => onChange("New item created")}
+      >
+        +
+      </button>
+    );
+  if (name === "Toggle")
+    return (
+      <Switch
+        label="Enable live preview"
+        checked={value === "on"}
+        onChange={(event) => onChange(event.target.checked ? "on" : "off")}
+      />
     );
   if (
     [
@@ -998,6 +1101,44 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           onChange={(event) => onChange(event.target.value)}
         />
       );
+    if (name === "Rating")
+      return (
+        <div className="preview-rating" aria-label="Rating">
+          {[1, 2, 3, 4, 5].map((rating) => (
+            <button
+              type="button"
+              key={rating}
+              className={rating <= Number(value || 4) ? "is-active" : ""}
+              disabled={disabled}
+              aria-label={`${rating} stars`}
+              onClick={() => onChange(String(rating))}
+            >
+              ★
+            </button>
+          ))}
+        </div>
+      );
+    if (name === "File upload")
+      return (
+        <label className="preview-file-upload">
+          <span>↑</span>
+          <strong>Drop files here or choose a file</strong>
+          <small>PDF, PNG, or JPG up to 10 MB</small>
+          <input type="file" disabled={disabled} accept=".pdf,.png,.jpg,.jpeg" />
+        </label>
+      );
+    if (name === "Autocomplete")
+      return (
+        <AutoSelect
+          label={label}
+          listId="preview-autocomplete"
+          options={["Design systems", "Frontend platform", "Research library"]}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Type to search workspaces"
+        />
+      );
     return (
       <div className="preview-stack">
         <Input
@@ -1016,14 +1157,13 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
   if (name === "Alert")
     return (
       <Alert tone={tone} title={`${tone[0].toUpperCase()}${tone.slice(1)} state`}>
-        Your component update is available to the team.
+        {content}
       </Alert>
     );
   if (name === "Toast")
     return (
-      <div className={`inline-toast inline-toast--${tone}`}>
-        <span>{tone === "success" ? "✓" : "!"}</span>
-        {tone} message preview
+      <div className={`toast-position-demo toast-position-demo--${position}`}>
+        <Toast inline message={content} tone={tone} position={position} />
       </div>
     );
   if (name === "Progress")
@@ -1042,34 +1182,127 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
         <Skeleton animate={animate} className="skeleton-chart" />
       </div>
     );
-  if (["Spinner", "Tooltip", "Empty state"].includes(name)) {
+  if (name === "Spinner")
     return (
-      <div className="preview-stack">
-        <Alert tone="info" title={name}>
-          This pattern is shown with the shared Siddha primitives.
-        </Alert>
-        <div className="preview-inline">
-          <Badge>Preview</Badge>
-          <Tooltip content={`${name} guidance`}>?</Tooltip>
-        </div>
+      <div className="preview-spinner-wrap">
+        <span className="preview-spinner" aria-label="Loading" />
+        <small>Syncing workspace…</small>
+      </div>
+    );
+  if (name === "Tooltip")
+    return (
+      <div className="preview-tooltip-stage">
+        <Tooltip content={content}>i</Tooltip>
+        <span>Hover or focus the help control</span>
+      </div>
+    );
+  if (name === "Empty state") {
+    return (
+      <div className="preview-empty">
+        <span>◇</span>
+        <strong>No saved views yet</strong>
+        <p>Create a view to keep your preferred filters and columns together.</p>
+        <Button size="sm">Create view</Button>
       </div>
     );
   }
-  if (
-    [
-      "Tabs",
-      "Breadcrumb",
-      "Pagination",
-      "Stepper",
-      "Drawer",
-      "Navbar",
-      "Sidebar",
-      "Bottom navigation",
-    ].includes(name)
-  ) {
+  if (name === "Popover")
+    return (
+      <Popover trigger="Open popover" position={position} tone={tone}>
+        <strong>{label || "Quick details"}</strong>
+        <p>{content}</p>
+        <Button size="sm" onClick={() => onChange("Popover action complete")}>
+          Apply
+        </Button>
+      </Popover>
+    );
+  if (name === "Modal")
+    return (
+      <div className="preview-overlay-trigger">
+        <Button onClick={() => setOverlayOpen(true)}>Open modal</Button>
+        <Modal
+          open={overlayOpen}
+          onClose={() => setOverlayOpen(false)}
+          title={label || "Review changes"}
+          position={position}
+          size={size}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setOverlayOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={() => setOverlayOpen(false)}>Confirm</Button>
+            </>
+          }
+        >
+          <p>{content}</p>
+        </Modal>
+      </div>
+    );
+  if (name === "Dialog")
+    return (
+      <div className="preview-overlay-trigger">
+        <Button variant="secondary" onClick={() => setOverlayOpen(true)}>
+          Open decision dialog
+        </Button>
+        <Dialog
+          open={overlayOpen}
+          onClose={() => setOverlayOpen(false)}
+          title={label || "Discard changes?"}
+        >
+          <p>{content}</p>
+          <div className="preview-inline preview-dialog-actions">
+            <Button variant="secondary" onClick={() => setOverlayOpen(false)}>
+              Keep editing
+            </Button>
+            <Button onClick={() => setOverlayOpen(false)}>Discard</Button>
+          </div>
+        </Dialog>
+      </div>
+    );
+  if (name === "Drawer")
+    return (
+      <div className="preview-overlay-trigger">
+        <Button variant="secondary" onClick={() => setOverlayOpen(true)}>
+          Open {position} drawer
+        </Button>
+        <Drawer
+          open={overlayOpen}
+          onClose={() => setOverlayOpen(false)}
+          title={label || "Workspace settings"}
+          position={position}
+          size={size}
+          footer={<Button onClick={() => setOverlayOpen(false)}>Save changes</Button>}
+        >
+          <Input label="Workspace title" defaultValue={content} />
+          <Alert tone="success" title="Autosave ready">
+            Updates are saved to the current workspace.
+          </Alert>
+        </Drawer>
+      </div>
+    );
+  if (name === "Toolbar")
+    return (
+      <div className="preview-toolbar">
+        <ButtonGroup
+          label="Formatting"
+          value={value || "bold"}
+          onChange={onChange}
+          options={[
+            { value: "bold", label: "B" },
+            { value: "italic", label: "I" },
+            { value: "underline", label: "U" },
+          ]}
+        />
+        <Divider />
+        <Button size="sm" variant="secondary">
+          Share
+        </Button>
+      </div>
+    );
+  if (name === "Tabs")
     return (
       <div className="preview-stack preview-wide">
-        <Breadcrumbs items={["Workspace", "Library", name]} />
         <Tabs
           label="Navigation example"
           value={value || "one"}
@@ -1080,15 +1313,92 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
             { value: "three", label: "Settings" },
           ]}
         />
-        <ButtonGroup
-          label="Pages"
-          value={value || 1}
-          onChange={onChange}
-          options={[1, 2, 3].map((number) => ({ value: number, label: String(number) }))}
-        />
+        <Card className="preview-tab-panel">
+          <strong>
+            {value === "two" ? "Members" : value === "three" ? "Settings" : "Overview"}
+          </strong>
+          <p>The selected tab controls this connected content panel.</p>
+        </Card>
       </div>
     );
-  }
+  if (name === "Breadcrumb")
+    return <Breadcrumbs items={["Workspace", "Components", "Navigation", label || "Tabs"]} />;
+  if (name === "Pagination")
+    return (
+      <ButtonGroup
+        label="Page selection"
+        value={value || 1}
+        onChange={onChange}
+        options={[1, 2, 3, 4].map((page) => ({ value: page, label: String(page) }))}
+      />
+    );
+  if (name === "Stepper")
+    return (
+      <ol className="preview-stepper">
+        {["Details", "Permissions", "Review"].map((step, index) => (
+          <li className={index <= Number(value || 0) ? "is-complete" : ""} key={step}>
+            <button type="button" onClick={() => onChange(String(index))}>
+              {index + 1}
+            </button>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  if (name === "Navbar")
+    return (
+      <nav className="preview-navbar" aria-label="Product navigation">
+        <strong>Siddha</strong>
+        {["Overview", "Library", "Account"].map((item) => (
+          <button
+            type="button"
+            key={item}
+            className={(value || "Overview") === item ? "is-active" : ""}
+            onClick={() => onChange(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </nav>
+    );
+  if (name === "Sidebar")
+    return (
+      <div className="preview-sidebar">
+        <span>Workspace</span>
+        {["Overview", "Projects", "Team", "Settings"].map((item) => (
+          <button
+            type="button"
+            key={item}
+            className={(value || "Overview") === item ? "is-active" : ""}
+            onClick={() => onChange(item)}
+          >
+            <i />
+            {item}
+          </button>
+        ))}
+      </div>
+    );
+  if (name === "Bottom navigation")
+    return (
+      <nav className="preview-bottom-nav" aria-label="Mobile navigation">
+        {[
+          ["⌂", "Home"],
+          ["▦", "Library"],
+          ["＋", "Create"],
+          ["○", "Profile"],
+        ].map(([icon, item]) => (
+          <button
+            type="button"
+            key={item}
+            className={(value || "Home") === item ? "is-active" : ""}
+            onClick={() => onChange(item)}
+          >
+            <span>{icon}</span>
+            {item}
+          </button>
+        ))}
+      </nav>
+    );
   if (
     [
       "Table",
@@ -1103,6 +1413,91 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     ].includes(name)
   ) {
     if (name === "Avatar") return <Avatar name="Mina Kim" size={size} />;
+    if (name === "Table")
+      return (
+        <DataTable
+          rowKey="name"
+          columns={[
+            { key: "name", label: "Component" },
+            { key: "status", label: "Status" },
+          ]}
+          rows={[
+            { name: "Button", status: "Ready" },
+            { name: "Popover", status: "Ready" },
+          ]}
+        />
+      );
+    if (name === "List")
+      return (
+        <ul className="preview-list">
+          {["Components", "Design tokens", "Documentation"].map((item) => (
+            <li key={item}>
+              <span>{item}</span>
+              <button type="button" onClick={() => onChange(item)} aria-label={`Open ${item}`}>
+                →
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    if (name === "Card")
+      return (
+        <Card className="preview-card-unique">
+          <Badge tone="violet">Card</Badge>
+          <h3>Self-contained surface</h3>
+          <p>Group one related task, its context, and its primary action.</p>
+          <Button size="sm" onClick={() => onChange("Card action")}>
+            Open details
+          </Button>
+        </Card>
+      );
+    if (name === "Chip")
+      return (
+        <div className="preview-chips">
+          {["React", "Accessible", "Responsive"].map((chip) => (
+            <button
+              type="button"
+              key={chip}
+              className={(value || "React") === chip ? "is-active" : ""}
+              onClick={() => onChange(chip)}
+            >
+              {chip} <span>×</span>
+            </button>
+          ))}
+        </div>
+      );
+    if (name === "Divider")
+      return (
+        <div className="preview-divider-sample">
+          <span>Account details</span>
+          <Divider label="or continue with" />
+          <span>Security settings</span>
+        </div>
+      );
+    if (name === "Timeline")
+      return (
+        <ol className="preview-timeline">
+          {["Created", "Reviewed", "Published"].map((event, index) => (
+            <li className={index < 2 ? "is-complete" : ""} key={event}>
+              <span>{index + 1}</span>
+              <div>
+                <strong>{event}</strong>
+                <small>
+                  {index === 0 ? "Today, 09:12" : index === 1 ? "Today, 10:05" : "Pending"}
+                </small>
+              </div>
+            </li>
+          ))}
+        </ol>
+      );
+    if (name === "Stat")
+      return (
+        <div className="preview-stat">
+          <span>Active components</span>
+          <strong>49</strong>
+          <Badge tone="success">+12% this release</Badge>
+        </div>
+      );
     return (
       <Card className="preview-data-card">
         <div className="preview-profile">

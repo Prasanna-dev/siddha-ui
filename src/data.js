@@ -1,11 +1,11 @@
 export const componentGroups = [
-  { id: "overview", label: "Overview", description: "All patterns", count: 52 },
+  { id: "overview", label: "Overview", description: "All patterns", count: 49 },
   { id: "actions", label: "Actions", description: "Buttons & menus", count: 8 },
   { id: "forms", label: "Forms", description: "Inputs & controls", count: 12 },
-  { id: "navigation", label: "Navigation", description: "Wayfinding", count: 8 },
+  { id: "navigation", label: "Navigation", description: "Wayfinding", count: 7 },
   { id: "feedback", label: "Feedback", description: "Status & progress", count: 8 },
   { id: "data", label: "Data display", description: "Tables & content", count: 9 },
-  { id: "surfaces", label: "Surfaces", description: "Cards & overlays", count: 7 },
+  { id: "surfaces", label: "Surfaces", description: "Focused surfaces", count: 5 },
 ];
 
 export const componentCatalog = [
@@ -31,7 +31,6 @@ export const componentCatalog = [
     "Breadcrumb",
     "Pagination",
     "Stepper",
-    "Drawer",
     "Navbar",
     "Sidebar",
     "Bottom navigation",
@@ -59,7 +58,7 @@ export const componentCatalog = [
     "Timeline",
     "Stat",
   ],
-  ["Surfaces", "Dialog", "Popover", "Modal", "Tooltip", "Drawer", "Card", "Toolbar"],
+  ["Surfaces", "Dialog", "Popover", "Modal", "Drawer", "Toolbar"],
 ];
 
 const documentedComponents = {
@@ -301,6 +300,59 @@ const documentedComponents = {
       "Keep the initial focus and content description meaningful.",
     ],
   },
+  Popover: {
+    description:
+      "Anchors contextual content to a trigger without interrupting the current workflow.",
+    import: 'import { Popover } from "siddha-ui-react";',
+    code: `<Popover
+  trigger="Open details"
+  position="bottom-start"
+  tone="neutral"
+>
+  <strong>Quick details</strong>
+  <p>Context stays close to the action.</p>
+</Popover>`,
+    instructions: [
+      "Anchor contextual content beside its trigger.",
+      "Dismiss the panel with outside interaction or Escape.",
+      "Do not place essential or complex workflows in a popover.",
+    ],
+  },
+  Modal: {
+    description: "Focuses a complete task in a centered or top-positioned blocking surface.",
+    import: 'import { Modal } from "siddha-ui-react";',
+    code: `<Modal
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Review changes"
+  position="center"
+  size="md"
+>
+  <ReviewForm />
+</Modal>`,
+    instructions: [
+      "Use a modal for work that pauses the surrounding page.",
+      "Provide a clear close action and return focus after dismissal.",
+      "Keep confirmation actions in the modal footer.",
+    ],
+  },
+  Drawer: {
+    description: "Opens a task-focused panel from the left or right edge of the viewport.",
+    import: 'import { Drawer } from "siddha-ui-react";',
+    code: `<Drawer
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Workspace settings"
+  position="right"
+>
+  <SettingsForm />
+</Drawer>`,
+    instructions: [
+      "Use drawers for supporting content, filters, or settings.",
+      "Choose a position that matches the navigation model.",
+      "Keep the primary action visible at the bottom of the drawer.",
+    ],
+  },
   Accordion: {
     description: "Progressively discloses related content sections.",
     import: 'import { Accordion } from "siddha-ui-react";',
@@ -406,13 +458,20 @@ const documentedComponents = {
     ],
   },
   Toast: {
-    description: "Announces a brief result without interrupting the current task.",
+    description:
+      "Announces a brief, positionable result without blocking or replacing the current view.",
     import: 'import { Toast } from "siddha-ui-react";',
-    code: `<Toast message={message} />`,
+    code: `<Toast
+  message={message}
+  tone="success"
+  position="bottom-right"
+  duration={3000}
+  onClose={() => setMessage("")}
+/>`,
     instructions: [
-      "Use a polite live region for non-critical updates.",
+      "Choose a corner position that matches the product's notification pattern.",
       "Keep the message concise and specific.",
-      "Do not place essential workflow instructions only in a toast.",
+      "Provide a duration and dismissal action; never place essential instructions only in a toast.",
     ],
   },
 };
@@ -425,7 +484,6 @@ export function getComponentDocumentation(name, group = "Components") {
     Table: "DataTable",
     List: "Grid",
     Chip: "Badge",
-    Modal: "Dialog",
   };
   const documentedName = aliases[name] || name;
   if (documentedComponents[documentedName]) {

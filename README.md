@@ -77,7 +77,8 @@ Actions, form controls, navigation, feedback, data display, and surface patterns
 - `Checkbox`, `Radio`, `Switch`, `Slider`
 - `Card`, `Grid`, `DataTable`, `Accordion`, `Divider`, `Breadcrumbs`
 - `Alert`, `Toast`, `Progress`, `Skeleton`, `Tooltip`
-- `Avatar`, `Badge`, `Dialog`
+- `Avatar`, `Badge`, `Dialog`, `Drawer`
+- `Popover`, `Modal`, `Toast`
 
 ## Customization
 
