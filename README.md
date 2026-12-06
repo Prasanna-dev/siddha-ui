@@ -78,12 +78,26 @@ The side navigation filters and scrolls to the corresponding category. Use the h
 Actions, form controls, navigation, feedback, data display, and surface patterns are represented in the interactive catalog. Exported React primitives include:
 
 - `Button`, `IconButton`, `ButtonGroup`, `Tabs`, `Pagination`
-- `Input`, `Textarea`, `Select`, `DatePicker`, `AutoSelect`, `MultiSelect`
+- `ContextMenu` for concise, target-specific actions with mouse and keyboard access
+- `Input`, `Textarea`, `Select`, `DatePicker`, `AutoSelect`, `FileUpload`, `MultiSelect`
 - `Checkbox`, `Radio`, `Switch`, `Slider`
 - `Card`, `Grid`, `DataTable`, `Accordion`, `Divider`, `Breadcrumbs`
 - `Alert`, `Toast`, `Progress`, `Skeleton`, `Tooltip`
 - `Avatar`, `Badge`, `Dialog`, `Drawer`
-- `Popover`, `Modal`, `Toast`
+- `Popover`, `Modal`
+
+Context menus open on right-click or when their focusable target receives the Context Menu key or
+Shift+F10. Keep important actions available elsewhere in the interface as well.
+
+`FileUpload` accepts a caller-provided `accept` string and validates optional per-file `min` and
+`max` size limits in bytes. Treat these client-side checks as guidance only; verify uploaded files
+on the server.
+
+Catalog entries marked **Pattern recipe** are examples composed from exported primitives, not
+standalone components.
+
+Examples in this repository are authored for Siddha UI with project-specific sample content.
+Review license and attribution requirements before incorporating third-party code.
 
 ## Customization
 

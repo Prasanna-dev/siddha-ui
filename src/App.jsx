@@ -10,10 +10,14 @@ import {
   ButtonGroup,
   Card,
   Checkbox,
+  ContextMenu,
   DataTable,
+  DatePicker,
   Dialog,
   Divider,
   Drawer,
+  FileUpload,
+  Grid,
   IconButton,
   Input,
   MultiSelect,
@@ -31,7 +35,13 @@ import {
   Toast,
   Tooltip,
 } from "./components.jsx";
-import { componentCatalog, componentGroups, getComponentDocumentation, members } from "./data.js";
+import {
+  componentCatalog,
+  componentGroups,
+  getComponentDocumentation,
+  members,
+  patternSamples,
+} from "./data.js";
 
 const icons = {
   grid: (
@@ -626,14 +636,34 @@ function Playground({ notify }) {
 
 function ComponentDocumentation({ component, group, onClose, notify }) {
   const [copied, setCopied] = useState(false);
-  const [sample, setSample] = useState("");
+  const [sample, setSample] = useState(() => ({ Radio: "edit", Tabs: "one" })[component] || "");
   const [previewProps, setPreviewProps] = useState({
     variant: "primary",
     size: "md",
     tone: "success",
-    label: "Workspace name",
+    label:
+      {
+        Autocomplete: "Workspace",
+        Checkbox: "Send weekly summary",
+        "Date picker": "Start date",
+        "File upload": "Supporting documents",
+        Modal: "Review changes",
+        MultiSelect: "Collaborators",
+        Popover: "Quick details",
+        Radio: "Can edit",
+        Select: "Team role",
+        Slider: "Interface density",
+        Switch: "Email updates",
+        Textarea: "Project brief",
+        "Time picker": "Meeting time",
+        Dialog: "Discard changes?",
+        Drawer: "Workspace settings",
+      }[component] || "Workspace name",
     content: "Your workspace has been updated successfully.",
     pages: 5,
+    accept: ".pdf,.png,.jpg,.jpeg",
+    min: 1024,
+    max: 10485760,
     position:
       component === "Popover"
         ? "bottom-start"
@@ -652,7 +682,23 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
   if (!component) return null;
   const documentation = getComponentDocumentation(component, group);
   const livePropsCode = getLivePropsCode(component, previewProps, sample);
-  const fullCode = `${documentation.import}\n\nexport function ${component.replaceAll(" ", "")}Example() {\n  return (\n    ${documentation.code}\n  );\n}`;
+  const exampleName = component
+    .split(" ")
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join("");
+  const codeFileName = documentation.status === "Component" ? "Example.jsx" : "Pattern.jsx";
+  const codeExportName = `${exampleName}${documentation.status === "Component" ? "Example" : "Pattern"}`;
+  const setupCode = documentation.setup
+    ? `${documentation.setup
+        .split("\n")
+        .map((line) => `  ${line}`)
+        .join("\n")}\n`
+    : "";
+  const exampleCode = documentation.code
+    .split("\n")
+    .map((line) => `    ${line}`)
+    .join("\n");
+  const fullCode = `${documentation.import}\n\nexport function ${codeExportName}() {\n${setupCode}  return (\n${exampleCode}\n  );\n}`;
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(fullCode);
@@ -698,7 +744,7 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
               <i />
               <i />
             </span>
-            <small>Example.jsx</small>
+            <small>{codeFileName}</small>
             <Button variant="secondary" size="sm" onClick={copyCode}>
               {copied ? "Copied" : "Copy code"}
             </Button>
@@ -709,16 +755,29 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
         </div>
         <div className="docs-example">
           <span className="docs-example__label">Live example</span>
-          <PreviewProps component={component} value={previewProps} onChange={updatePreviewProp} />
-          <div className="live-props">
-            <div>
-              <strong>Props for this result</strong>
-              <small>Pass these values to reproduce the preview</small>
+          <PreviewProps
+            component={component}
+            value={previewProps}
+            onChange={updatePreviewProp}
+            isComponent={documentation.status === "Component"}
+          />
+          {documentation.status === "Component" && livePropsCode ? (
+            <div className="live-props">
+              <div>
+                <strong>Preview settings</strong>
+                <small>Current values only; see Example.jsx for complete usage</small>
+              </div>
+              <pre>
+                <code>{livePropsCode}</code>
+              </pre>
             </div>
-            <pre>
-              <code>{livePropsCode}</code>
-            </pre>
-          </div>
+          ) : (
+            <div className="pattern-guidance" role="note">
+              This is a composition recipe, not an exported component. Pattern.jsx shows the
+              interaction and markup used in this preview; adapt routes, data, and styling for your
+              product.
+            </div>
+          )}
           <div className="docs-example__canvas">
             <ComponentPreview
               name={component}
@@ -744,21 +803,95 @@ function ComponentDocumentation({ component, group, onClose, notify }) {
 function getLivePropsCode(component, props, sample) {
   const aliases = {
     Autocomplete: "AutoSelect",
+    "File upload": "FileUpload",
     "Date picker": "DatePicker",
     Breadcrumb: "Breadcrumbs",
     Table: "DataTable",
-    Chip: "Badge",
   };
   const componentName = aliases[component] || component.replaceAll(" ", "");
   const lines = [];
   const addString = (key, value) => lines.push(`${key}=${JSON.stringify(value)}`);
   const addExpression = (key, value) => lines.push(`${key}={${value}}`);
 
+  if (component === "Radio") {
+    return `<fieldset>
+  <legend>Permission</legend>
+  <Radio name="permission" label=${JSON.stringify(props.label)} value="edit" checked={${sample === "edit"}} disabled={${props.disabled}} onChange={() => setPermission("edit")} />
+  <Radio name="permission" label="Can view" value="view" checked={${sample === "view"}} disabled={${props.disabled}} onChange={() => setPermission("view")} />
+</fieldset>`;
+  }
   if (component === "Button") {
     addString("variant", props.variant);
     addString("size", props.size);
   }
-  if (component === "IconButton") addString("size", props.size);
+  if (component === "IconButton") {
+    addString("label", "Favorite component");
+    addString("size", props.size);
+  }
+  if (component === "ButtonGroup") {
+    addString("label", "View mode");
+    addExpression(
+      "options",
+      '[{ value: "list", label: "List" }, { value: "grid", label: "Grid" }, { value: "detail", label: "Detail" }]',
+    );
+    addString("value", sample || "list");
+    lines.push("onChange={setView}");
+  }
+  if (component === "ContextMenu") {
+    addString("label", "Project card actions");
+    addString("menuLabel", "Project actions");
+    addString("trigger", "Actions");
+    addExpression("items", "items");
+  }
+  if (component === "File upload") {
+    addString("label", props.label);
+    addString("accept", props.accept);
+    if (props.min !== "") addExpression("min", Number(props.min));
+    if (props.max !== "") addExpression("max", Number(props.max));
+    addExpression("multiple", true);
+    addExpression("disabled", props.disabled);
+    lines.push("onChange={(event) => setFiles(Array.from(event.currentTarget.files ?? []))}");
+  }
+  if (component === "Grid") {
+    addExpression("items", "members");
+    addExpression(
+      "renderItem",
+      "(member) => <Card key={member.id}><h3>{member.name}</h3><p>{member.role}</p></Card>",
+    );
+  }
+  if (component === "MultiSelect") {
+    addString("label", props.label);
+    addExpression("options", '["Avery Nguyen", "Mina Kim", "Jonah Reed"]');
+    addExpression("value", JSON.stringify(sample ? sample.split(",") : []));
+    lines.push("onChange={setSelectedPeople}");
+  }
+  if (component === "DataTable") {
+    addString("rowKey", "id");
+    addExpression("columns", '[{ key: "name", label: "Member" }, { key: "role", label: "Role" }]');
+    addExpression("rows", "members");
+  }
+  if (component === "Divider") addString("label", "or continue with");
+  if (component === "Accordion") {
+    addExpression(
+      "items",
+      '[{ title: "How is access controlled?", body: "Workspace roles define who can view and update shared resources." }, { title: "Can I export data?", body: "Yes. Export options are available from the data toolbar." }]',
+    );
+  }
+  if (component === "Avatar") addString("name", "Mina Kim");
+  if (component === "Badge") addString("children", "Active");
+  if (component === "Progress") addString("label", "Deployment progress");
+  if (component === "Breadcrumb") {
+    addExpression("items", '["Workspace", "Components", "Navigation", "Tabs"]');
+  }
+  if (component === "Tabs") {
+    addString("label", "Navigation example");
+    addString("value", sample || "one");
+    addExpression(
+      "items",
+      '[{ value: "one", label: "Overview" }, { value: "two", label: "Members" }, { value: "three", label: "Settings" }]',
+    );
+    lines.push("onChange={setTab}");
+  }
   if (["Button", "IconButton", "ButtonGroup"].includes(component)) {
     addExpression("disabled", props.disabled);
   }
@@ -786,9 +919,7 @@ function getLivePropsCode(component, props, sample) {
     addString("value", String(sample));
   }
   if (component === "Checkbox") addExpression("checked", sample === "checked");
-  if (component === "Radio") addExpression("checked", sample === "one");
   if (component === "Switch") addExpression("checked", sample === "on");
-  if (component === "ButtonGroup") addString("value", sample || "list");
   if (["Alert", "Toast", "Progress", "Badge", "Popover"].includes(component)) {
     addString("tone", props.tone);
   }
@@ -801,6 +932,7 @@ function getLivePropsCode(component, props, sample) {
   if (component === "Toast") {
     addString("message", props.content);
     addExpression("duration", 3000);
+    lines.push('onClose={() => setMessage("")}');
   }
   if (component === "Pagination") {
     const count = Math.max(2, Math.min(9, Number(props.pages) || 5));
@@ -812,7 +944,10 @@ function getLivePropsCode(component, props, sample) {
     addString("title", props.label);
   }
   if (component === "Popover") addString("trigger", props.label || "Open popover");
-  if (component === "Tooltip") addString("content", props.content);
+  if (component === "Tooltip") {
+    addString("content", props.content);
+    addString("children", "i");
+  }
   if (["Alert", "Popover", "Modal", "Dialog", "Drawer"].includes(component)) {
     addString("children", props.content);
   }
@@ -822,10 +957,10 @@ function getLivePropsCode(component, props, sample) {
   }
 
   const propsText = lines.map((line) => `  ${line}`).join("\n");
-  return propsText ? `<${componentName}\n${propsText}\n/>` : `<${componentName} />`;
+  return propsText ? `<${componentName}\n${propsText}\n/>` : "";
 }
 
-function PreviewProps({ component, value, onChange }) {
+function PreviewProps({ component, value, onChange, isComponent }) {
   const supportsDisabled = [
     "Button",
     "IconButton",
@@ -848,6 +983,7 @@ function PreviewProps({ component, value, onChange }) {
     "Textarea",
     "Select",
     "Autocomplete",
+    "MultiSelect",
     "Checkbox",
     "Radio",
     "Switch",
@@ -855,6 +991,7 @@ function PreviewProps({ component, value, onChange }) {
     "Date picker",
     "Time picker",
     "Popover",
+    "File upload",
     "Modal",
     "Dialog",
     "Drawer",
@@ -886,23 +1023,24 @@ function PreviewProps({ component, value, onChange }) {
     Drawer: ["left", "right"],
   }[component];
   const hasControls =
-    component === "Button" ||
-    component === "IconButton" ||
-    component === "ButtonGroup" ||
-    supportsDisabled ||
-    supportsLabel ||
-    supportsError ||
-    supportsTone ||
-    supportsSize ||
-    supportsData ||
-    supportsPosition ||
-    component === "Skeleton" ||
-    component === "Pagination";
+    isComponent &&
+    (component === "Button" ||
+      component === "IconButton" ||
+      component === "ButtonGroup" ||
+      supportsDisabled ||
+      supportsLabel ||
+      supportsError ||
+      supportsTone ||
+      supportsSize ||
+      supportsData ||
+      supportsPosition ||
+      component === "Skeleton" ||
+      component === "Pagination");
   if (!hasControls)
     return (
       <div className="preview-props preview-props--static">
-        <strong>Interactive example</strong>
-        <small>This pattern uses its own controls in the preview below.</small>
+        <strong>Example preview</strong>
+        <small>Use the controls in the example; there are no adjustable preview props.</small>
       </div>
     );
   return (
@@ -939,6 +1077,30 @@ function PreviewProps({ component, value, onChange }) {
             value={value.label}
             onChange={(event) => onChange("label", event.target.value)}
           />
+        )}
+        {component === "File upload" && (
+          <>
+            <Input
+              label="Accepted types"
+              value={value.accept}
+              helper="Comma-separated extensions or MIME types."
+              onChange={(event) => onChange("accept", event.target.value)}
+            />
+            <Input
+              label="Minimum size (bytes)"
+              type="number"
+              min="0"
+              value={value.min}
+              onChange={(event) => onChange("min", event.target.value)}
+            />
+            <Input
+              label="Maximum size (bytes)"
+              type="number"
+              min="0"
+              value={value.max}
+              onChange={(event) => onChange("max", event.target.value)}
+            />
+          </>
         )}
         {supportsTone && (
           <Select
@@ -1018,8 +1180,23 @@ function PreviewProps({ component, value, onChange }) {
 
 function ComponentPreview({ name, value, onChange, previewProps }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const { variant, size, tone, label, content, position, disabled, error, progress, animate } =
-    previewProps;
+  const [toolbarFormat, setToolbarFormat] = useState("bold");
+  const [toolbarNotice, setToolbarNotice] = useState("");
+  const {
+    variant,
+    size,
+    tone,
+    label,
+    content,
+    position,
+    disabled,
+    error,
+    progress,
+    animate,
+    accept,
+    min,
+    max,
+  } = previewProps;
   if (name === "Button") {
     return (
       <div className="preview-stack preview-actions">
@@ -1027,9 +1204,9 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           variant={variant}
           size={size}
           disabled={disabled}
-          onClick={() => onChange("Action complete")}
+          onClick={() => onChange("Workspace created")}
         >
-          {disabled ? "Disabled action" : `${variant} ${size} action`}
+          Create workspace
         </Button>
         <small className="preview-caption">
           {value || "Choose values above to test the button."}
@@ -1044,7 +1221,7 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           label="Favorite component"
           size={size}
           disabled={disabled}
-          onClick={() => onChange("Icon action complete")}
+          onClick={() => onChange("Added to favorites")}
         >
           ♡
         </IconButton>
@@ -1068,54 +1245,60 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
   if (name === "Menu")
     return (
       <div className="preview-menu">
-        <ButtonGroup
-          label="Menu selection"
-          value={value || "edit"}
-          onChange={onChange}
-          options={[
-            { value: "edit", label: "Edit" },
-            { value: "share", label: "Share" },
-            { value: "archive", label: "Archive" },
-          ]}
-        />
-        <small>{value ? `${value} selected` : "Select an action"}</small>
+        <details>
+          <summary>Project actions</summary>
+          <ul>
+            {patternSamples.menuActions.map((action) => (
+              <li key={action.label}>
+                <button type="button" onClick={() => onChange(action.result)}>
+                  {action.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+        {value && <p role="status">{value}</p>}
       </div>
     );
   if (name === "Dropdown")
     return (
       <Select
         label="Choose a command"
-        value={value || "Create"}
+        value={value || patternSamples.dropdownOptions[0]}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option>Create</option>
-        <option>Duplicate</option>
-        <option>Export</option>
+        {patternSamples.dropdownOptions.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
       </Select>
     );
   if (name === "Link")
     return (
-      <a className="preview-link" href="#catalog" onClick={(event) => event.preventDefault()}>
-        Open component reference <span>↗</span>
+      <a className="preview-link" href="#catalog">
+        Open component reference <span aria-hidden="true">↗</span>
       </a>
     );
   if (name === "FAB")
     return (
-      <button
-        className="preview-fab"
-        type="button"
-        aria-label="Create item"
-        onClick={() => onChange("New item created")}
-      >
-        +
-      </button>
+      <div className="preview-fab-wrap">
+        <Button
+          className="preview-fab"
+          aria-label="Create item"
+          onClick={() => onChange("New item created")}
+        >
+          +
+        </Button>
+        {value && <p role="status">{value}</p>}
+      </div>
     );
   if (name === "Toggle")
     return (
       <Switch
         label="Enable live preview"
-        checked={value === "on"}
-        onChange={(event) => onChange(event.target.checked ? "on" : "off")}
+        checked={Boolean(value)}
+        onChange={(event) => onChange(event.target.checked)}
       />
     );
   if (
@@ -1124,6 +1307,7 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       "Textarea",
       "Select",
       "Autocomplete",
+      "MultiSelect",
       "Checkbox",
       "Radio",
       "Switch",
@@ -1160,6 +1344,15 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           <option>Researcher</option>
         </Select>
       );
+    if (name === "MultiSelect")
+      return (
+        <MultiSelect
+          label={label}
+          options={["Avery Nguyen", "Mina Kim", "Jonah Reed"]}
+          value={value ? value.split(",") : []}
+          onChange={(selected) => onChange(selected.join(","))}
+        />
+      );
     if (name === "Checkbox")
       return (
         <Checkbox
@@ -1173,18 +1366,20 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       return (
         <div className="preview-choices">
           <Radio
-            name="preview-choice"
+            name="permission"
             label={label}
-            checked={value === "one"}
+            value="edit"
+            checked={value === "edit"}
             disabled={disabled}
-            onChange={() => onChange("one")}
+            onChange={() => onChange("edit")}
           />
           <Radio
-            name="preview-choice"
-            label="Alternative"
-            checked={value === "two"}
+            name="permission"
+            label="Can view"
+            value="view"
+            checked={value === "view"}
             disabled={disabled}
-            onChange={() => onChange("two")}
+            onChange={() => onChange("view")}
           />
         </div>
       );
@@ -1204,20 +1399,21 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           min="0"
           max="100"
           disabled={disabled}
-          value={Number(value) || 42}
+          value={value === "" ? 42 : Number(value)}
           onChange={(event) => onChange(event.target.value)}
         />
       );
     if (name === "Rating")
       return (
-        <div className="preview-rating" aria-label="Rating">
-          {[1, 2, 3, 4, 5].map((rating) => (
+        <div className="preview-rating" role="group" aria-label="Rate this experience">
+          {patternSamples.ratings.map((rating) => (
             <button
               type="button"
               key={rating}
               className={rating <= Number(value || 4) ? "is-active" : ""}
+              aria-label={`Set rating to ${rating} out of ${patternSamples.ratings.length}`}
+              aria-pressed={rating === Number(value || 4)}
               disabled={disabled}
-              aria-label={`${rating} stars`}
               onClick={() => onChange(String(rating))}
             >
               ★
@@ -1227,23 +1423,50 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       );
     if (name === "File upload")
       return (
-        <label className="preview-file-upload">
-          <span>↑</span>
-          <strong>Drop files here or choose a file</strong>
-          <small>PDF, PNG, or JPG up to 10 MB</small>
-          <input type="file" disabled={disabled} accept=".pdf,.png,.jpg,.jpeg" />
-        </label>
+        <div className="preview-file-upload">
+          <FileUpload
+            className="preview-file-upload__field"
+            label={label}
+            accept={accept}
+            min={min === "" ? undefined : Number(min)}
+            max={max === "" ? undefined : Number(max)}
+            disabled={disabled}
+            multiple
+            helper={`Accepted: ${accept || "any file"}. Size per file: ${min || 0}–${max || "unlimited"} bytes.`}
+            onChange={(event) =>
+              onChange(
+                Array.from(event.currentTarget.files ?? [])
+                  .map((file) => file.name)
+                  .join(", "),
+              )
+            }
+          />
+          <small className="preview-file-upload__selection" role="status">
+            {value || "Files smaller than the minimum or larger than the maximum are rejected."}
+          </small>
+        </div>
       );
     if (name === "Autocomplete")
       return (
         <AutoSelect
           label={label}
           listId="preview-autocomplete"
-          options={["Design systems", "Frontend platform", "Research library"]}
+          options={["Design systems", "Mobile platform", "Research"]}
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Type to search workspaces"
+        />
+      );
+    if (name === "Date picker")
+      return (
+        <DatePicker
+          label={label}
+          value={value}
+          disabled={disabled}
+          error={error ? "Please enter a valid value." : ""}
+          helper="Select a date in YYYY-MM-DD format."
+          onChange={(event) => onChange(event.target.value)}
         />
       );
     return (
@@ -1256,7 +1479,15 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           error={error ? "Please enter a valid value." : ""}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Enter a value"
-          helper="This control responds to the props above."
+          helper={
+            name === "Input"
+              ? "Visible to your whole team."
+              : name === "Textarea"
+                ? "A helpful multiline example."
+                : name === "Time picker"
+                  ? "Choose a time in your local timezone."
+                  : "This control responds to the props above."
+          }
         />
       </div>
     );
@@ -1268,14 +1499,22 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       </Alert>
     );
   if (name === "Toast")
-    return (
-      <div className={`toast-position-demo toast-position-demo--${position}`}>
-        <Toast inline message={content} tone={tone} position={position} />
-      </div>
+    return value === "dismissed" ? (
+      <Button variant="secondary" size="sm" onClick={() => onChange("")}>
+        Show notification
+      </Button>
+    ) : (
+      <Toast
+        message={content}
+        tone={tone}
+        position={position}
+        duration={3000}
+        onClose={() => onChange("dismissed")}
+      />
     );
   if (name === "Progress")
     return <Progress label="Deployment progress" value={progress} tone={tone} />;
-  if (name === "Badge") return <Badge tone={tone}>{tone}</Badge>;
+  if (name === "Badge") return <Badge tone={tone}>{tone === "success" ? "Active" : tone}</Badge>;
   if (name === "Skeleton")
     return (
       <div className="preview-stack">
@@ -1291,9 +1530,9 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     );
   if (name === "Spinner")
     return (
-      <div className="preview-spinner-wrap">
-        <span className="preview-spinner" aria-label="Loading" />
-        <small>Syncing workspace…</small>
+      <div className="preview-spinner-wrap" role="status">
+        <span className="preview-spinner" aria-hidden="true" />
+        <span>Syncing workspace</span>
       </div>
     );
   if (name === "Tooltip")
@@ -1305,23 +1544,62 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     );
   if (name === "Empty state") {
     return (
-      <div className="preview-empty">
-        <span>◇</span>
-        <strong>No saved views yet</strong>
+      <section className="preview-empty" aria-labelledby="empty-state-title">
+        <span aria-hidden="true">◇</span>
+        <h2 id="empty-state-title">No saved views yet</h2>
         <p>Create a view to keep your preferred filters and columns together.</p>
-        <Button size="sm">Create view</Button>
-      </div>
+        <Button onClick={() => onChange("View creation started")}>Create view</Button>
+        {value && <p role="status">{value}</p>}
+      </section>
     );
   }
   if (name === "Popover")
     return (
       <Popover trigger="Open popover" position={position} tone={tone}>
-        <strong>{label || "Quick details"}</strong>
+        <strong>Quick details</strong>
         <p>{content}</p>
         <Button size="sm" onClick={() => onChange("Popover action complete")}>
           Apply
         </Button>
+        {value && <p role="status">{value}</p>}
       </Popover>
+    );
+  if (name === "ContextMenu")
+    return (
+      <div className="preview-context-menu">
+        <ContextMenu
+          label="Project card actions"
+          menuLabel="Project actions"
+          trigger="Actions"
+          items={[
+            {
+              label: "Open project",
+              shortcut: "Enter",
+              onSelect: () => onChange("Opened project"),
+            },
+            { label: "Rename", onSelect: () => onChange("Rename selected") },
+            { type: "separator" },
+            {
+              label: "Archive project",
+              destructive: true,
+              onSelect: () => onChange("Project archived"),
+            },
+          ]}
+        >
+          <div className="preview-context-target">
+            <span className="preview-context-target__icon" aria-hidden="true">
+              A
+            </span>
+            <span>
+              <strong>Atlas redesign</strong>
+              <small>Project · Updated just now</small>
+            </span>
+          </div>
+        </ContextMenu>
+        <small className="preview-caption">
+          {value || "Use Actions, right-click the project, or focus it and press Shift+F10."}
+        </small>
+      </div>
     );
   if (name === "Modal")
     return (
@@ -1390,22 +1668,29 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     );
   if (name === "Toolbar")
     return (
-      <div className="preview-toolbar">
-        <ButtonGroup
-          label="Formatting"
-          value={value || "bold"}
-          onChange={onChange}
-          options={[
-            { value: "bold", label: "B" },
-            { value: "italic", label: "I" },
-            { value: "underline", label: "U" },
-          ]}
-        />
-        <Divider />
-        <Button size="sm" variant="secondary">
-          Share
-        </Button>
-      </div>
+      <>
+        <div className="preview-toolbar">
+          <ButtonGroup
+            label="Formatting"
+            value={toolbarFormat}
+            onChange={setToolbarFormat}
+            options={[
+              { value: "bold", label: "B" },
+              { value: "italic", label: "I" },
+              { value: "underline", label: "U" },
+            ]}
+          />
+          <Divider />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setToolbarNotice("Share link copied")}
+          >
+            Share
+          </Button>
+        </div>
+        {toolbarNotice && <p role="status">{toolbarNotice}</p>}
+      </>
     );
   if (name === "Tabs")
     return (
@@ -1429,7 +1714,7 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       </div>
     );
   if (name === "Breadcrumb")
-    return <Breadcrumbs items={["Workspace", "Components", "Navigation", label || "Tabs"]} />;
+    return <Breadcrumbs items={["Workspace", "Components", "Navigation", "Tabs"]} />;
   if (name === "Pagination")
     return (
       <Pagination
@@ -1440,75 +1725,84 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     );
   if (name === "Stepper")
     return (
-      <ol className="preview-stepper">
-        {["Details", "Permissions", "Review"].map((step, index) => (
-          <li className={index <= Number(value || 0) ? "is-complete" : ""} key={step}>
-            <button type="button" onClick={() => onChange(String(index))}>
-              {index + 1}
-            </button>
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
+      <div>
+        <ol className="preview-stepper" aria-label="Workspace setup progress">
+          {patternSamples.steps.map((step, index) => (
+            <li className={index <= Number(value || 0) ? "is-complete" : ""} key={step}>
+              <button
+                type="button"
+                aria-label={`Go to step ${index + 1}: ${step}`}
+                aria-current={index === Number(value || 0) ? "step" : undefined}
+                onClick={() => onChange(String(index))}
+              >
+                {index + 1}
+              </button>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <p aria-live="polite">
+          Step {Number(value || 0) + 1} of {patternSamples.steps.length}:{" "}
+          {patternSamples.steps[Number(value || 0)]}
+        </p>
+      </div>
     );
   if (name === "Navbar")
     return (
       <nav className="preview-navbar" aria-label="Product navigation">
         <strong>Siddha</strong>
-        {["Overview", "Library", "Account"].map((item) => (
-          <button
-            type="button"
-            key={item}
-            className={(value || "Overview") === item ? "is-active" : ""}
-            onClick={() => onChange(item)}
+        {patternSamples.navigationItems.map((item) => (
+          <a
+            href={item.href}
+            key={item.label}
+            aria-current={(value || "Overview") === item.label ? "page" : undefined}
+            className={(value || "Overview") === item.label ? "is-active" : ""}
+            onClick={() => onChange(item.label)}
           >
-            {item}
-          </button>
+            {item.label}
+          </a>
         ))}
       </nav>
     );
   if (name === "Sidebar")
     return (
-      <div className="preview-sidebar">
+      <nav className="preview-sidebar" aria-label="Workspace sections">
         <span>Workspace</span>
-        {["Overview", "Projects", "Team", "Settings"].map((item) => (
-          <button
-            type="button"
-            key={item}
-            className={(value || "Overview") === item ? "is-active" : ""}
-            onClick={() => onChange(item)}
+        {patternSamples.sidebarItems.map((item) => (
+          <a
+            href={item.href}
+            key={item.label}
+            aria-current={(value || "Overview") === item.label ? "page" : undefined}
+            className={(value || "Overview") === item.label ? "is-active" : ""}
+            onClick={() => onChange(item.label)}
           >
-            <i />
-            {item}
-          </button>
+            <span className="preview-sidebar__icon" aria-hidden="true" />
+            {item.label}
+          </a>
         ))}
-      </div>
+      </nav>
     );
   if (name === "Bottom navigation")
     return (
       <nav className="preview-bottom-nav" aria-label="Mobile navigation">
-        {[
-          ["⌂", "Home"],
-          ["▦", "Library"],
-          ["＋", "Create"],
-          ["○", "Profile"],
-        ].map(([icon, item]) => (
-          <button
-            type="button"
-            key={item}
-            className={(value || "Home") === item ? "is-active" : ""}
-            onClick={() => onChange(item)}
+        {patternSamples.bottomNavigationItems.map((item) => (
+          <a
+            href={item.href}
+            key={item.label}
+            aria-current={(value || "Home") === item.label ? "page" : undefined}
+            className={(value || "Home") === item.label ? "is-active" : ""}
+            onClick={() => onChange(item.label)}
           >
-            <span>{icon}</span>
-            {item}
-          </button>
+            <span aria-hidden="true">{item.icon}</span>
+            {item.label}
+          </a>
         ))}
       </nav>
     );
   if (
     [
       "Table",
-      "List",
+      "Grid",
       "Card",
       "Avatar",
       "Chip",
@@ -1519,32 +1813,43 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
     ].includes(name)
   ) {
     if (name === "Avatar") return <Avatar name="Mina Kim" size={size} />;
-    if (name === "Table")
+    if (name === "Grid")
       return (
-        <DataTable
-          rowKey="name"
-          columns={[
-            { key: "name", label: "Component" },
-            { key: "status", label: "Status" },
-          ]}
-          rows={[
-            { name: "Button", status: "Ready" },
-            { name: "Popover", status: "Ready" },
+        <Grid
+          items={patternSamples.members}
+          renderItem={(member) => (
+            <Card key={member.id}>
+              <h3>{member.name}</h3>
+              <p>{member.role}</p>
+            </Card>
+          )}
+        />
+      );
+    if (name === "Accordion")
+      return (
+        <Accordion
+          items={[
+            {
+              title: "How is access controlled?",
+              body: "Workspace roles define who can view and update shared resources.",
+            },
+            {
+              title: "Can I export data?",
+              body: "Yes. Export options are available from the data toolbar.",
+            },
           ]}
         />
       );
-    if (name === "List")
+    if (name === "Table")
       return (
-        <ul className="preview-list">
-          {["Components", "Design tokens", "Documentation"].map((item) => (
-            <li key={item}>
-              <span>{item}</span>
-              <button type="button" onClick={() => onChange(item)} aria-label={`Open ${item}`}>
-                →
-              </button>
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          rowKey="id"
+          columns={[
+            { key: "name", label: "Member" },
+            { key: "role", label: "Role" },
+          ]}
+          rows={patternSamples.members}
+        />
       );
     if (name === "Card")
       return (
@@ -1555,19 +1860,21 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
           <Button size="sm" onClick={() => onChange("Card action")}>
             Open details
           </Button>
+          {value && <p role="status">{value}</p>}
         </Card>
       );
     if (name === "Chip")
       return (
-        <div className="preview-chips">
-          {["React", "Accessible", "Responsive"].map((chip) => (
+        <div className="preview-chips" role="group" aria-label="Filter by topic">
+          {patternSamples.chips.map((chip) => (
             <button
               type="button"
               key={chip}
               className={(value || "React") === chip ? "is-active" : ""}
+              aria-pressed={(value || "React") === chip}
               onClick={() => onChange(chip)}
             >
-              {chip} <span>×</span>
+              {chip}
             </button>
           ))}
         </div>
@@ -1582,15 +1889,13 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       );
     if (name === "Timeline")
       return (
-        <ol className="preview-timeline">
-          {["Created", "Reviewed", "Published"].map((event, index) => (
-            <li className={index < 2 ? "is-complete" : ""} key={event}>
-              <span>{index + 1}</span>
+        <ol className="preview-timeline" aria-label="Project timeline">
+          {patternSamples.timelineEvents.map((event, index) => (
+            <li className={event.complete ? "is-complete" : ""} key={event.label}>
+              <span aria-hidden="true">{index + 1}</span>
               <div>
-                <strong>{event}</strong>
-                <small>
-                  {index === 0 ? "Today, 09:12" : index === 1 ? "Today, 10:05" : "Pending"}
-                </small>
+                <strong>{event.label}</strong>
+                <time>{event.time}</time>
               </div>
             </li>
           ))}
@@ -1598,10 +1903,14 @@ function ComponentPreview({ name, value, onChange, previewProps }) {
       );
     if (name === "Stat")
       return (
-        <div className="preview-stat">
-          <span>Active components</span>
-          <strong>49</strong>
-          <Badge tone="success">+12% this release</Badge>
+        <div className="preview-stat-wrap">
+          <dl className="preview-stat">
+            <div>
+              <dt>Milestones in this release</dt>
+              <dd>{patternSamples.timelineEvents.length}</dd>
+            </div>
+          </dl>
+          <p>Created, reviewed, and published</p>
         </div>
       );
     return (

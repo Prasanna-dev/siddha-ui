@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 const cx = (...classes) => classes.filter(Boolean).join(" ");
 
@@ -102,6 +102,89 @@ export function Select({ label, children, helper, error, className = "", id, ...
 
 export function DatePicker(props) {
   return <Input type="date" {...props} />;
+}
+
+export function FileUpload({
+  label = "Upload files",
+  helper,
+  error,
+  min,
+  max,
+  accept,
+  multiple = false,
+  disabled = false,
+  className = "",
+  id,
+  onChange,
+  ...props
+}) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
+  const messageId = `${inputId}-message`;
+  const minSize = min == null || min === "" ? undefined : Number(min);
+  const maxSize = max == null || max === "" ? undefined : Number(max);
+  const constraintError =
+    minSize !== undefined && (!Number.isFinite(minSize) || minSize < 0)
+      ? "Minimum file size must be a non-negative number of bytes."
+      : maxSize !== undefined && (!Number.isFinite(maxSize) || maxSize < 0)
+        ? "Maximum file size must be a non-negative number of bytes."
+        : minSize !== undefined && maxSize !== undefined && minSize > maxSize
+          ? "Minimum file size cannot exceed maximum file size."
+          : "";
+  const [sizeError, setSizeError] = useState("");
+  const validationMessage = error || constraintError || sizeError;
+  const message = validationMessage || helper;
+  useEffect(() => {
+    setSizeError("");
+  }, [minSize, maxSize]);
+
+  const handleChange = (event) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    const tooSmall = files.find((file) => minSize != null && file.size < minSize);
+    const tooLarge = files.find((file) => maxSize != null && file.size > maxSize);
+
+    if (tooSmall) {
+      setSizeError(`${tooSmall.name} must be at least ${minSize} bytes.`);
+      event.currentTarget.value = "";
+      return;
+    }
+    if (tooLarge) {
+      setSizeError(`${tooLarge.name} must be no larger than ${maxSize} bytes.`);
+      event.currentTarget.value = "";
+      return;
+    }
+
+    setSizeError("");
+    onChange?.(event);
+  };
+
+  return (
+    <label className={cx("ui-file-upload", className)} htmlFor={inputId}>
+      <span className="ui-file-upload__label">{label}</span>
+      <span className="ui-file-upload__control">
+        <input
+          {...props}
+          id={inputId}
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          disabled={disabled || Boolean(constraintError)}
+          aria-invalid={Boolean(validationMessage)}
+          aria-describedby={message ? messageId : undefined}
+          onChange={handleChange}
+        />
+        {message && (
+          <small
+            id={messageId}
+            className={cx("ui-file-upload__message", validationMessage && "is-error")}
+            role={validationMessage ? "alert" : undefined}
+          >
+            {message}
+          </small>
+        )}
+      </span>
+    </label>
+  );
 }
 
 export function Checkbox({ label, className = "", ...props }) {
@@ -423,6 +506,174 @@ export function Popover({
           role="dialog"
         >
           {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ContextMenu({
+  children,
+  items,
+  trigger,
+  label = "Context menu target",
+  menuLabel = "Context menu",
+  className = "",
+}) {
+  const menuId = useId();
+  const rootRef = useRef(null);
+  const menuRef = useRef(null);
+  const returnFocusRef = useRef(null);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [open, setOpen] = useState(false);
+
+  const openAt = (x, y, returnFocus = rootRef.current) => {
+    returnFocusRef.current = returnFocus;
+    setPosition({ x, y });
+    setOpen(true);
+  };
+  const closeMenu = (restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) returnFocusRef.current?.focus();
+  };
+
+  useLayoutEffect(() => {
+    if (!open || !menuRef.current) return;
+    const menu = menuRef.current;
+    const bounds = menu.getBoundingClientRect();
+    const x = Math.max(8, Math.min(position.x, window.innerWidth - bounds.width - 8));
+    const y = Math.max(8, Math.min(position.y, window.innerHeight - bounds.height - 8));
+    if (x !== position.x || y !== position.y) setPosition({ x, y });
+    menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [open, position.x, position.y]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnViewportChange = () => setOpen(false);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("scroll", closeOnViewportChange, true);
+    window.addEventListener("resize", closeOnViewportChange);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("scroll", closeOnViewportChange, true);
+      window.removeEventListener("resize", closeOnViewportChange);
+    };
+  }, [open]);
+
+  const handleKeyDown = (event) => {
+    if (!open && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+      event.preventDefault();
+      const bounds = rootRef.current.getBoundingClientRect();
+      const returnFocus =
+        typeof event.target?.focus === "function" ? event.target : rootRef.current;
+      openAt(bounds.left, bounds.bottom, returnFocus);
+      return;
+    }
+    if (!open) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (event.key === "Tab") {
+      closeMenu(true);
+      return;
+    }
+
+    const menuItems = [
+      ...(menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') ?? []),
+    ];
+    if (!menuItems.length) return;
+    const currentIndex = menuItems.indexOf(document.activeElement);
+    let nextIndex;
+    if (event.key === "ArrowDown") {
+      nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % menuItems.length;
+    } else if (event.key === "ArrowUp") {
+      nextIndex =
+        currentIndex < 0
+          ? menuItems.length - 1
+          : (currentIndex - 1 + menuItems.length) % menuItems.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = menuItems.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    menuItems[nextIndex].focus();
+  };
+
+  return (
+    <div
+      className={cx("ui-context-menu", className)}
+      ref={rootRef}
+      role="group"
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={open ? menuId : undefined}
+      tabIndex={0}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openAt(event.clientX, event.clientY, rootRef.current);
+      }}
+      onKeyDown={handleKeyDown}
+    >
+      {children}
+      {trigger && (
+        <button
+          className="ui-context-menu__trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            openAt(bounds.left, bounds.bottom, event.currentTarget);
+          }}
+        >
+          {trigger}
+        </button>
+      )}
+      {open && (
+        <div
+          className="ui-context-menu__panel"
+          id={menuId}
+          role="menu"
+          aria-label={menuLabel}
+          ref={menuRef}
+          style={{ left: position.x, top: position.y }}
+        >
+          {items.map((item, index) =>
+            item.type === "separator" ? (
+              <div
+                className="ui-context-menu__separator"
+                role="separator"
+                key={`separator-${index}`}
+              />
+            ) : (
+              <button
+                className={cx("ui-context-menu__item", item.destructive && "is-destructive")}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                disabled={item.disabled}
+                key={`${item.label}-${index}`}
+                onClick={(event) => {
+                  closeMenu(true);
+                  item.onSelect?.(event);
+                }}
+              >
+                <span>{item.label}</span>
+                {item.shortcut && <kbd>{item.shortcut}</kbd>}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>
