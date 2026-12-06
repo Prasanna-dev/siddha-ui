@@ -1,3 +1,4 @@
+import packageJson from "../package.json";
 import { useEffect, useMemo, useState } from "react";
 import {
   Accordion,
@@ -134,7 +135,7 @@ function Header({ dark, onToggleTheme, onToggleMenu, onOpenSearch }) {
           <SvgIcon name="menu" />
         </IconButton>
         <Brand />
-        <Badge tone="violet">v1.0.0</Badge>
+        <Badge tone="violet">v{packageJson.version}</Badge>
       </div>
       <div className="header-search" role="search">
         <SvgIcon name="search" />
@@ -1975,8 +1976,8 @@ function Catalog({ active, onSelect, onOpenDocs }) {
           </h2>
         </div>
         <p>
-          A broad component surface inspired by the best patterns in Material and Chakra UI, built
-          as a focused custom system.
+          A broad set of common interface building blocks, implemented with Siddha UI components,
+          project-owned styles, and accessible web conventions.
         </p>
       </div>
       <div className="catalog-layout">

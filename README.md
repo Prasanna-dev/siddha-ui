@@ -51,7 +51,8 @@ npm run pack:check
 npm pack
 ```
 
-The final `.tgz` can be installed with `npm install ./siddha-ui-react-1.0.0.tgz`.
+Install the generated archive using the filename printed by `npm pack`, for example
+`npm install ./siddha-ui-react-1.1.0.tgz`.
 
 After authenticating with `npm login`, publish the package with `npm publish --access public`.
 The shorter `npm install siddha-ui-react` command becomes available only after that registry publication.
@@ -96,8 +97,19 @@ on the server.
 Catalog entries marked **Pattern recipe** are examples composed from exported primitives, not
 standalone components.
 
-Examples in this repository are authored for Siddha UI with project-specific sample content.
-Review license and attribution requirements before incorporating third-party code.
+## Original work and third-party material
+
+Components, styles, and catalog examples are maintained in this repository for Siddha UI. They
+follow common web-platform and accessibility conventions; this does not claim exclusive ownership
+or global uniqueness of familiar interface patterns.
+
+Do not copy another project's implementation, styles, text, icons, or other assets into Siddha UI.
+Use standards and framework documentation as references rather than copying their sample code. If
+third-party material is necessary, record its source, creator, license, and permission in the change,
+check that its terms are compatible with this project's MIT license, preserve required attribution,
+and include any required notices in the published package. Do not distribute material whose origin
+or terms are unclear. Repeat the provenance and license check against the actual npm package before
+each release; the MIT license does not replace obligations for third-party material.
 
 ## Customization
 
